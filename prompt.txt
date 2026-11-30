@@ -2053,3 +2053,11 @@ main.tsx: the favicon link is /.lif/npm/lif-kernel/favicon.ico (served by
 the kernel; lif-kernel/favicon.ico was a 404 since the server path was
 renamed to /.lif.lif-kernel).
 ---
+USER:
+restore lif-wallet/coin_lif.svg too (the single L, in place of "LIF"):
+copy the new ~/lif-kernel/lif_coin.svg to ~/lif-wallet/coin_lif.svg.
+CLAUDE:
+coin_lif.svg: now a copy of lif-kernel/lif_coin.svg (the tilted single L in
+a blue circle, 3KB, transparent outside the circle), in place of the "LIF"
+of 4260519.
+---
