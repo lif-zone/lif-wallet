@@ -1,7 +1,7 @@
+import './node_env.js';
 import React from 'react';
 import {render} from 'react-dom';
 import {createRoot} from 'react-dom/client';
-import './node_env.js';
 let Wallet = (await import('./wallet.jsx')).default;
 // head tags
 import {html_elm_frag_append} from 'lif-kernel/util';
