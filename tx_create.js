@@ -43,8 +43,7 @@ export async function tx_broadcast(netconf, tx){
     if (!cached)
       continue;
     let entries = cached.entries || [];
-    if (!entries.some(e=>e.tx_hash==txid))
-    {
+    if (!entries.some(e=>e.tx_hash==txid)){
       entries.push({tx_hash: txid, height: 0});
       await sh_history_put(sh, {...cached, entries});
     }
