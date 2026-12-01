@@ -35,7 +35,7 @@
     "puppeteer-core": "25.1.0"
   },
   "lif": {
-    "webapp": "./main.tsx",
+    "webapp": "./_main.js",
     "spa": true
   },
   "scripts": {

@@ -1,8 +1,6 @@
-import './node_env.js';
-// React loaded dynamically so that env.NODE_ENV production will have affect
-let React = (await import('react')).default;
-let {createRoot} = (await import('react-dom/client')).default;
-let Wallet = (await import('./wallet.jsx')).default;
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import Wallet from './wallet.jsx';
 // head tags
 import {html_elm_frag_append} from 'lif-kernel/util';
 html_elm_frag_append(document.head, `
