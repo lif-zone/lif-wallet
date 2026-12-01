@@ -2089,3 +2089,11 @@ CLAUDE:
 settings.js get_btc_usd(): the prices are sorted as numbers:
 .sort((a, b)=>a-b).
 ---
+USER:
+(tmp gateway gets a [Get permanent domain name] button that links to
+wallet.<host>?get_domain=...&site=...) in lif-wallet need to make sure it
+supports site=.
+CLAUDE:
+wallet.jsx: ?site= (with ?get_domain=) is kept in getDomainSite and passed
+to Get_domain_screen as site: the website source field starts with it.
+---

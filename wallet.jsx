@@ -306,6 +306,7 @@ function BrightWallet(){
   const [screen, setScreen] = useState('home');
   const [activeWalletId, setActiveWalletId] = useState(null);
   const [getDomain, setGetDomain] = useState(null);
+  const [getDomainSite, setGetDomainSite] = useState('');
   const [selectedTxData, setSelectedTxData] = useState(null);
   const [selectedKeyData, setSelectedKeyData] = useState(null);
   const [selectedCoinData, setSelectedCoinData] = useState(null);
@@ -324,6 +325,8 @@ function BrightWallet(){
       setWallets(wallets_get());
       setActiveWalletId(id);
       setGetDomain(domain);
+      // ?site=: the website source the domain is asked for
+      setGetDomainSite(params.get('site')||'');
       setScreen('wallet_get_domain');
       return;
     }
@@ -462,6 +465,7 @@ function BrightWallet(){
         <Get_domain_screen
           wallet={wallet}
           domain={getDomain}
+          site={getDomainSite}
           onSent={()=>setScreen('wallet_info')}
         />
       )}
@@ -3309,12 +3313,12 @@ function sub_dns(hostname){
   return h.slice(sub_idx).reverse().join('.');
 }
 
-function Get_domain_screen({wallet, onSent, domain=''}){
+function Get_domain_screen({wallet, onSent, domain='', site: _site=''}){
   const modal = useModal();
   const {netconf} = wallet;
   const {setValid, isValid} = useFormValid();
   const [name, setName] = useState(sub_dns(domain).toLowerCase());
-  const [site, setSite] = useState('');
+  const [site, setSite] = useState(_site);
   const [sending, setSending] = useState(false);
   const [nameStatus, setNameStatus] = useState(null);
   const [siteStatus, setSiteStatus] = useState(null);
