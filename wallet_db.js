@@ -347,6 +347,35 @@ async function _wallet_fetch(wallet, refresh){
   return wallet;
 }
 
+// The data of a wallet of a seed that was generated just now: nothing was
+// ever sent to it, so its data is known without asking the network. It is
+// the data _wallet_fetch() gives for an unused seed, and it is saved as
+// that data is: a screen opened before the wallet was ever refreshed (Get
+// Domain, by ?get_domain=) has its balance and its addresses.
+export async function wallet_new_init(wallet){
+  const {c, cs, netconf, network, ls} = wallet;
+  const root = wallet_root(wallet);
+  const ap = ls.derivPath || hd_path_def(netconf);
+  c.addrs = [];
+  cs.addrs = [];
+  c.receiveAddress = hd_addr(network, root, ap, 0, 0).address;
+  cs.receiveAddress = c.receiveAddress;
+  c.changeAddrInfo = hd_addr(network, root, ap, 1, 0);
+  cs.changeAddrInfo = {address: c.changeAddrInfo.address,
+    chain: c.changeAddrInfo.chain, index: c.changeAddrInfo.index};
+  c.confirmed = cs.confirmed = 0;
+  c.unconfirmed = cs.unconfirmed = 0;
+  c.balance = cs.balance = 0;
+  c.utxos = [];
+  cs.utxos = [];
+  // the default, until the network is asked (as el_estimatefee())
+  c.feeRate = cs.feeRate = netconf.fee_def;
+  c.transactions = cs.transactions = [];
+  c.ownedKeys = cs.ownedKeys = [];
+  cs.cache_ver = cache_ver;
+  await db_put('walletData:'+ls.id, cs);
+}
+
 export async function wallet_fetch(wallet, force){
   let refresh = wallet._refresh;
   wallet._refresh = false;

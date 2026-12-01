@@ -13,6 +13,7 @@ const {split_ws} = str;
 import {settings_get, settings_save, settings_cs_fetch,
   wallet_db_init, wallet_fetch, wallet_subscribe,
   wallet_add, wallet_del, wallet_update, wallets_get, wallet_get,
+  wallet_new_init,
   hd_wallet, hd_path_def, hd_root, hd_xpub, hd_addr, addr_valid,
   _el, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize_broadcast,
   kv_tx_send, kv_tx_edit, kv_tx_add, tx_broadcast,
@@ -110,6 +111,8 @@ function ensure_lif_wallet(){
   const id = Date.now().toString();
   wallet_add({id, name: 'My first LIF wallet', network: 'lif', mnemonic,
     passphrase: '', derivPath: null});
+  // not waited for: the data is set at once, only its saving goes on
+  wallet_new_init(wallet_get(id));
 }
 
 // Select the best LIF wallet (highest balance)

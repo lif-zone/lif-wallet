@@ -2097,3 +2097,15 @@ CLAUDE:
 wallet.jsx: ?site= (with ?get_domain=) is kept in getDomainSite and passed
 to Get_domain_screen as site: the website source field starts with it.
 ---
+USER:
+(?get_domain= on a browser that never opened the wallet: blank page,
+"c.utxos is not iterable".) If its a newly created wallet, then FOR SURE
+there is nothing in the wallet. For now it will not update from the
+network; dont add code for updating.
+CLAUDE:
+wallet_db.js: new wallet_new_init(wallet): the data of a wallet of a seed
+generated just now (no addresses used, the first receive and change
+addresses, balance 0, no coins, no transactions, the default fee rate), set
+at once and saved as the data of a refresh is.
+wallet.jsx ensure_lif_wallet(): calls it for the wallet it generates.
+---
