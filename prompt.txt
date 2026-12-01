@@ -2073,3 +2073,12 @@ let {createRoot} = (await import('react-dom/client')).default;
 (with the line as first suggested, createRoot was undefined and the wallet
 did not load). Tested: 20 of 20 reloads load.
 ---
+USER:
+(Uncaught (in promise) SyntaxError: Unexpected token 'T', "TypeError:"...
+is not valid JSON: when coingecko refuses with 429, the whole BTC price
+lookup is lost.) can you fix this?
+CLAUDE:
+settings.js: get_btc_usd() asks each price service through btc_usd_fetch(),
+which gives undefined (and logs console.error) when the service fails or
+its answer is not ok. The median is taken from the services that answered.
+---

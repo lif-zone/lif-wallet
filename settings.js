@@ -115,11 +115,24 @@ export const LIF_SERVER_DEF = 'http://localhost:8432';
 
 export const g_settings = {};
 
+async function fetch_json(url){
+  try {
+    let res = await fetch(url);
+    if (!res.ok)
+      throw Error('status '+res.status);
+    return await res.json();
+  } catch(e){
+    console.error('fetch failed '+url+': '+e);
+  }
+}
+
 async function get_btc_usd(){
   const [cg, binance, cb] = await Promise.all([
-    fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd').then(r=>r.json()),
-    fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT').then(r=>r.json()),
-    fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker').then(r=>r.json())
+    fetch_json('https://api.coingecko.com/api/v3/simple/price'
+      +'?ids=bitcoin&vs_currencies=usd'),
+    fetch_json('https://api.binance.com/api/v3/ticker/price'
+      +'?symbol=BTCUSDT'),
+    fetch_json('https://api.exchange.coinbase.com/products/BTC-USD/ticker'),
   ]);
   const prices = {
     coingecko: cg?.bitcoin?.usd,
