@@ -140,7 +140,7 @@ async function get_btc_usd(){
     coinbase: +cb?.price,
   };
   // find median
-  let p = OV(prices).filter(v=>v).sort();
+  let p = OV(prices).filter(v=>v).sort((a, b)=>a-b);
   p = p.filter(v=>v>=10000); // sanity check BTC > 10,000 USD
   if (!p.length)
     return;

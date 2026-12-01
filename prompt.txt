@@ -2082,3 +2082,10 @@ settings.js: get_btc_usd() asks each price service through btc_usd_fetch(),
 which gives undefined (and logs console.error) when the service fails or
 its answer is not ok. The median is taken from the services that answered.
 ---
+USER:
+yes, fix the sort (get_btc_usd(): .sort() compares the prices as text, so
+around 100,000 the median of three prices is picked wrongly).
+CLAUDE:
+settings.js get_btc_usd(): the prices are sorted as numbers:
+.sort((a, b)=>a-b).
+---
