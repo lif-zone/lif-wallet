@@ -2139,3 +2139,20 @@ wallet.jsx Wallet_info: the hourglass of the refresh button is shown while
 the wallet page updates from the network (setWalletLoading(updating)).
 hasCached, which was always true, is removed.
 ---
+USER:
+Registering a domain from the Get Domain screen fails after inline mining:
+'duplicate input detected' in tx_create.js (c.utxos had every coin twice),
+or toHex on undefined. Attach and debug it. (after my report of the causes
+and three suggested fixes: "closed vim")
+
+CLAUDE:
+wallet_chain.js: wc_listunspent() and wc_get_balance() collected a TX once
+per wallet address whose history has it, so a TX that spends from one
+address of the wallet and pays another (any spend with change) had its
+outputs listed twice and its balance counted twice. Each TX is now collected
+once (by txid).
+wallet.jsx: handle_add of Get_domain_screen and of Kv_add_screen throw the
+err that kv_tx_add() returns ("no funds"), instead of passing an undefined
+tx to tx_broadcast().
+Not changed: updating the wallet after a mining win.
+---

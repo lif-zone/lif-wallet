@@ -3056,7 +3056,10 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       return await modal.alert('Invalid website source');
     setSending(true);
     try {
-      const {fee: _fee, tx} = kv_tx_add({wallet, key: kv_key(), val: kv_val(), fee});
+      const {fee: _fee, tx, err} = kv_tx_add({wallet, key: kv_key(),
+        val: kv_val(), fee});
+      if (err)
+        throw Error(err);
       await tx_broadcast(netconf, tx);
       setFee(_fee);
       await modal.alert(`Domain registration sent!\nTXID: ${tx.getId()}`);
@@ -3333,7 +3336,10 @@ function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
       return await modal.alert('Invalid website source');
     setSending(true);
     try {
-      const {fee: _fee, tx} = kv_tx_add({wallet, key: kv_key(), val: kv_val(), fee});
+      const {fee: _fee, tx, err} = kv_tx_add({wallet, key: kv_key(),
+        val: kv_val(), fee});
+      if (err)
+        throw Error(err);
       await tx_broadcast(netconf, tx);
       setFee(_fee);
       await modal.alert(`Domain registration sent!\nTXID: ${tx.getId()}`);

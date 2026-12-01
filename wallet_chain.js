@@ -700,14 +700,19 @@ export async function wc_get_balance(netconf, addrs){
   let confirmed = 0;
   let unconfirmed = 0;
   let full_spv = !!g_settings.ls?.full_spv;
-  // Collect all TXs from scripthash histories
+  // Collect all TXs from scripthash histories: each TX once, also when it
+  // is in the history of several of the addresses
   let tx_entries = [];
+  let seen = new Set();
   for (let a of addrs){
     let sh = addr_sh(a.address, network);
     let hist = sh_entries(await sh_history_get(sh));
     if (!hist.length)
       continue;
     for (let h of hist){
+      if (seen.has(h.tx_hash))
+        continue;
+      seen.add(h.tx_hash);
       let entry = await tx_get(h.tx_hash);
       if (!entry)
         continue;
@@ -746,13 +751,18 @@ export async function wc_listunspent(netconf, addrs){
   let addr_set = new Set(addrs.map(a=>a.address));
   let full_spv = !!g_settings.ls?.full_spv;
   let spent = new Set();
+  // each TX once, also when it is in the history of several of the addresses
   let tx_entries = [];
+  let seen = new Set();
   for (let a of addrs){
     let sh = addr_sh(a.address, network);
     let hist = sh_entries(await sh_history_get(sh));
     if (!hist.length)
       continue;
     for (let h of hist){
+      if (seen.has(h.tx_hash))
+        continue;
+      seen.add(h.tx_hash);
       let entry = await tx_get(h.tx_hash);
       if (!entry)
         continue;
