@@ -2061,3 +2061,15 @@ coin_lif.svg: now a copy of lif-kernel/lif_coin.svg (the tilted single L in
 a blue circle, 3KB, transparent outside the circle), in place of the "LIF"
 of 4260519.
 ---
+USER:
+(the wallet sometimes came up blank: "dispatcher.getOwner is not a
+function", React development and react-dom production mixed, since NODE_ENV
+was set by node_env.js while React was already loading.) I put the changes
+(main.tsx: node_env.js first, React imported dynamically). can you recheck?
+CLAUDE:
+main.tsx: the dynamic import of react-dom/client gives its exports under
+.default (a CommonJS package in the kernel), so the line is
+let {createRoot} = (await import('react-dom/client')).default;
+(with the line as first suggested, createRoot was undefined and the wallet
+did not load). Tested: 20 of 20 reloads load.
+---
