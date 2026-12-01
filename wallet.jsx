@@ -306,7 +306,7 @@ function BrightWallet(){
   const [screen, setScreen] = useState('home');
   const [activeWalletId, setActiveWalletId] = useState(null);
   const [getDomain, setGetDomain] = useState(null);
-  const [getDomainSite, setGetDomainSite] = useState('');
+  const [getDomain_webapp, setGetDomain_webapp] = useState('');
   const [selectedTxData, setSelectedTxData] = useState(null);
   const [selectedKeyData, setSelectedKeyData] = useState(null);
   const [selectedCoinData, setSelectedCoinData] = useState(null);
@@ -325,8 +325,8 @@ function BrightWallet(){
       setWallets(wallets_get());
       setActiveWalletId(id);
       setGetDomain(domain);
-      // ?site=: the website source the domain is asked for
-      setGetDomainSite(params.get('site')||'');
+      // ?webapp=: the website source the domain is asked for
+      setGetDomain_webapp(params.get('webapp')||'');
       setScreen('wallet_get_domain');
       return;
     }
@@ -465,7 +465,7 @@ function BrightWallet(){
         <Get_domain_screen
           wallet={wallet}
           domain={getDomain}
-          site={getDomainSite}
+          webapp={getDomain_webapp}
           onSent={()=>setScreen('wallet_info')}
         />
       )}
@@ -3001,21 +3001,21 @@ function Domain_name_field({netconf, name, setName, onStatus}){
   );
 }
 
-function site_src_valid(site){
-  return /^[^\/]*:/.test(site) && !!npm_parse(site);
+function webapp_valid(webapp){
+  return /^[^\/]*:/.test(webapp) && !!npm_parse(webapp);
 }
 
 // The website source field of Register Domain and Get Domain
-function Site_src_field({site, setSite, onStatus}){
-  const status = !site ? null : site_src_valid(site) ? 'valid' : 'invalid';
+function Webapp_src_field({webapp, set_webapp, onStatus}){
+  const status = !webapp ? null : webapp_valid(webapp) ? 'valid' : 'invalid';
   useEffect(()=>{ onStatus?.(status); }, [status]);
   return (
     <div style={{marginTop: 12}}>
       <label>Website source code (npm, github, gitlab):</label>
       <input
         placeholder="git://github.com/lif-zone/lif-basic or npm:lif-basic"
-        value={site}
-        onChange={e=>setSite(e.target.value.trim())}
+        value={webapp}
+        onChange={e=>set_webapp(e.target.value.trim())}
         style={{display: 'block', width: '100%', marginTop: 4,
           fontFamily: 'monospace', fontSize: 13, boxSizing: 'border-box'}}
       />
@@ -3026,33 +3026,33 @@ function Site_src_field({site, setSite, onStatus}){
   );
 }
 
-// DNS Domain registration screen (simplified: key=dns/<name>, val={site:...})
+// DNS Domain registration screen (simplified: key=dns/<name>, val={webapp:...})
 function Kv_add_screen({wallet, onSent, onUpdate}){
   const modal = useModal();
   const {netconf} = wallet;
   const {setValid, isValid} = useFormValid();
   const [name, setName] = useState('');
-  const [site, setSite] = useState('');
+  const [webapp, set_webapp] = useState('');
   const [sending, setSending] = useState(false);
   const [nameStatus, setNameStatus] = useState(null);
-  const [siteStatus, setSiteStatus] = useState(null);
+  const [webappStatus, set_webappStatus] = useState(null);
   const kv_key = ()=>'dns/'+name.trim();
-  const kv_val = ()=>JSON.stringify({site: site.trim()});
+  const kv_val = ()=>JSON.stringify({webapp: webapp.trim()});
   const [fee, setFee] = useState(0);
   const bal = wallet_bal(wallet);
   const balOk = fee <= bal;
   useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
   useEffect(()=>{
     setFee(kv_tx_add({wallet, key: kv_key(), val: kv_val()}).fee);
-  }, [name, site]);
+  }, [name, webapp]);
   const handle_add = async()=>{
     if (!name.trim())
       return await modal.alert('Name is required');
     if (!domain_name_valid(name))
       return await modal.alert('Invalid domain name');
-    if (!site.trim())
-      return await modal.alert('Site is required');
-    if (!site_src_valid(site))
+    if (!webapp.trim())
+      return await modal.alert('Webapp is required');
+    if (!webapp_valid(webapp))
       return await modal.alert('Invalid website source');
     setSending(true);
     try {
@@ -3061,7 +3061,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       setFee(_fee);
       await modal.alert(`Domain registration sent!\nTXID: ${tx.getId()}`);
       setName('');
-      setSite('');
+      set_webapp('');
       onSent?.();
     } catch(err){
       await modal.alert(err.message);
@@ -3074,8 +3074,8 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       <h3>Register Domain</h3>
       <Domain_name_field netconf={netconf} name={name} setName={setName}
         onStatus={setNameStatus} />
-      <Site_src_field site={site} setSite={setSite}
-        onStatus={setSiteStatus} />
+      <Webapp_src_field webapp={webapp} set_webapp={set_webapp}
+        onStatus={set_webappStatus} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
       <Balance_and_mine bal={bal} wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       {wallet.ls.mnemonic &&
@@ -3083,7 +3083,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       }
       <button onClick={handle_add}
         disabled={sending||!isValid||!name||nameStatus=='taken'||
-          nameStatus=='invalid'||siteStatus!='valid'}
+          nameStatus=='invalid'||webappStatus!='valid'}
         style={{marginTop: 12}}>
         {sending ? 'Registering…' : 'Register'}
       </button>
@@ -3167,7 +3167,7 @@ function Kv_add_raw_screen({wallet, onSent}){
         <label>Value:</label>
         <textarea
           rows={5}
-          placeholder={'{"site": "lif:git/..."}'}
+          placeholder={'{"webapp": "lif:git/..."}'}
           value={kv_val}
           onChange={e=>{
             set_kv_val(e.target.value);
@@ -3303,17 +3303,17 @@ function sub_dns(hostname){
   return h.slice(sub_idx).reverse().join('.');
 }
 
-function Get_domain_screen({wallet, onSent, domain='', site: _site=''}){
+function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
   const modal = useModal();
   const {netconf} = wallet;
   const {setValid, isValid} = useFormValid();
   const [name, setName] = useState(sub_dns(domain).toLowerCase());
-  const [site, setSite] = useState(_site);
+  const [webapp, set_webapp] = useState(_webapp);
   const [sending, setSending] = useState(false);
   const [nameStatus, setNameStatus] = useState(null);
-  const [siteStatus, setSiteStatus] = useState(null);
+  const [webappStatus, set_webappStatus] = useState(null);
   const kv_key = ()=>'dns/'+name.trim();
-  const kv_val = ()=>JSON.stringify({site: site.trim()});
+  const kv_val = ()=>JSON.stringify({webapp: webapp.trim()});
   const [fee, setFee] = useState(0);
   const bal = wallet_bal(wallet);
   const balOk = fee <= bal;
@@ -3321,15 +3321,15 @@ function Get_domain_screen({wallet, onSent, domain='', site: _site=''}){
   useEffect(()=>{
     let {fee} = kv_tx_add({wallet, key: kv_key(), val: kv_val()});
     setFee(fee);
-  }, [name, site]);
+  }, [name, webapp]);
   const handle_add = async()=>{
     if (!name.trim())
       return await modal.alert('Name is required');
     if (!domain_name_valid(name))
       return await modal.alert('Invalid domain name');
-    if (!site.trim())
-      return await modal.alert('Site is required');
-    if (!site_src_valid(site))
+    if (!webapp.trim())
+      return await modal.alert('Webapp is required');
+    if (!webapp_valid(webapp))
       return await modal.alert('Invalid website source');
     setSending(true);
     try {
@@ -3338,7 +3338,7 @@ function Get_domain_screen({wallet, onSent, domain='', site: _site=''}){
       setFee(_fee);
       await modal.alert(`Domain registration sent!\nTXID: ${tx.getId()}`);
       setName('');
-      setSite('');
+      set_webapp('');
       onSent?.();
     } catch(err){
       await modal.alert(err.message);
@@ -3353,11 +3353,11 @@ function Get_domain_screen({wallet, onSent, domain='', site: _site=''}){
       <Balance_and_mine bal={bal} wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       <Domain_name_field netconf={netconf} name={name} setName={setName}
         onStatus={setNameStatus} />
-      <Site_src_field site={site} setSite={setSite}
-        onStatus={setSiteStatus} />
+      <Webapp_src_field webapp={webapp} set_webapp={set_webapp}
+        onStatus={set_webappStatus} />
       <button onClick={handle_add}
         disabled={sending||!isValid||!name||nameStatus=='taken'||
-          nameStatus=='invalid'||siteStatus!='valid'}
+          nameStatus=='invalid'||webappStatus!='valid'}
         style={{marginTop: 12}}>
         {sending ? 'Registering…' : 'Register'}
       </button>
