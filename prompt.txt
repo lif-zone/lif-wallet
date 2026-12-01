@@ -2131,3 +2131,11 @@ not happen any more: Wallet_card (the "Loading…" text, the ?? null of its
 states, the early return of fetch_update()), and the wallet page (the
 "loading…/unavailable" of Balance and the "Loading…" of Transactions).
 ---
+USER:
+(the hourglass of the wallet page's refresh button can not show any more)
+show it while network update as hourglass
+CLAUDE:
+wallet.jsx Wallet_info: the hourglass of the refresh button is shown while
+the wallet page updates from the network (setWalletLoading(updating)).
+hasCached, which was always true, is removed.
+---

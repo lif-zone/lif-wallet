@@ -996,15 +996,14 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
   const [updating, setUpdating] = useState(false);
   const [connErr, setConnErr] = useState(false);
   const [allAddrs, setAllAddrs] = useState(wallet.c.addrs ?? []);
-  const hasCached = balance!==null;
   const wallet_apply = (wallet)=>{
     setBalance(wallet.c.balance);
     setTransactions(wallet.c.transactions);
     setOwnedKeys(wallet.c.ownedKeys);
     setAllAddrs(wallet.c.addrs);
   };
-  useEffect(()=>{ setWalletLoading?.(updating && !hasCached); },
-    [updating, hasCached]);
+  // the hourglass of the refresh button: while updating from the network
+  useEffect(()=>{ setWalletLoading?.(updating); }, [updating]);
 
   const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
   const prevRefreshTick = useRef(refreshTick);
@@ -1097,7 +1096,7 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
             ))}
           </ul>
         </>)}
-        <h3>Transactions{updating && hasCached
+        <h3>Transactions{updating
           ? <span style={{color: '#aaa', fontSize: 12, fontWeight: 'normal'}}> updating…</span>
           : ''}</h3>
         {!transactions.length ? (
