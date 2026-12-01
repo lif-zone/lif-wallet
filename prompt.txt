@@ -2109,3 +2109,16 @@ addresses, balance 0, no coins, no transactions, the default fee rate), set
 at once and saved as the data of a refresh is.
 wallet.jsx ensure_lif_wallet(): calls it for the wallet it generates.
 ---
+USER:
+remove your new function, and improve the existing wallet creation function,
+so that it immediatly creates it in a valid state. network fetch will only
+add additional info, but is not required to have it in a valid state.
+CLAUDE:
+wallet_db.js: _wallet_add() (creation of every wallet, new or loaded) sets a
+valid empty cache: wallet_c_empty() (no addresses used, the first receive
+and change addresses, balance 0, no coins, the default fee rate, no
+transactions, no keys). The saved data and the network only add to it.
+wallet_cache_clear() sets it too. wallet_addr_at(): the receive and change
+address at given indexes, used by it and by _wallet_fetch().
+wallet_new_init() and its call in wallet.jsx ensure_lif_wallet(): removed.
+---

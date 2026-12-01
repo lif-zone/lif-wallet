@@ -68,6 +68,32 @@ export function wallet_get(id){
   return g_wallets[id];
 }
 
+// the receive address and the change address of a wallet, at these indexes
+function wallet_addr_at(wallet, ext_idx, chg_idx){
+  const {ls, netconf, network} = wallet;
+  if (ls.type=='watch')
+    return {receiveAddress: ls.addresses?.[0] || '', changeAddrInfo: null};
+  if (ls.type=='zpub'){
+    let node = parse_xpub(ls.zpub, network);
+    return {
+      receiveAddress: xpub_derive_addr(network, node, 0, ext_idx).address,
+      changeAddrInfo: xpub_derive_addr(network, node, 1, chg_idx)};
+  }
+  const root = wallet_root(wallet);
+  const ap = ls.derivPath || hd_path_def(netconf);
+  return {receiveAddress: hd_addr(network, root, ap, 0, ext_idx).address,
+    changeAddrInfo: hd_addr(network, root, ap, 1, chg_idx)};
+}
+
+// The cache of a wallet nothing is known about yet: valid, and empty. The
+// saved data (wallet_cs_load()) and the network (_wallet_fetch()) only add
+// to it: a wallet is usable from the moment it is created.
+function wallet_c_empty(wallet){
+  OA(wallet.c, {addrs: [], ...wallet_addr_at(wallet, 0, 0),
+    confirmed: 0, unconfirmed: 0, balance: 0, utxos: [],
+    feeRate: wallet.netconf.fee_def, transactions: [], ownedKeys: []});
+}
+
 function _wallet_add(w_ls){
   let netconf = g_settings.netconf;
   let wallet = {
@@ -78,6 +104,7 @@ function _wallet_add(w_ls){
   };
   wallet.network = wallet.netconf.network;
   wallet.ls.name ||= '';
+  wallet_c_empty(wallet);
   g_wallets[wallet.ls.id] = wallet;
 }
 
@@ -104,6 +131,7 @@ export async function wallet_cache_clear(){
   for (const w of OV(g_wallets)){
     w.c = {};
     w.cs = {};
+    wallet_c_empty(w);
   }
 }
 
@@ -173,8 +201,7 @@ async function _wallet_fetch(wallet, refresh){
     let res = await wc_addr_scan(netconf, ls.addresses||[],
       chain_height, refresh);
     addrs = res.used;
-    receiveAddress = ls.addresses?.[0] || '';
-    changeAddrInfo = null;
+    ({receiveAddress, changeAddrInfo} = wallet_addr_at(wallet));
   } else if (ls.type=='zpub'){
     let node = parse_xpub(ls.zpub, network);
     const [extRes, chgRes] = await Promise.all([
@@ -182,10 +209,8 @@ async function _wallet_fetch(wallet, refresh){
       wc_zpub_scan(netconf, node, 1, chain_height, refresh),
     ]);
     addrs = [...extRes.used, ...chgRes.used];
-    receiveAddress = xpub_derive_addr(network, node, 0,
-      extRes.nextIndex).address;
-    changeAddrInfo = xpub_derive_addr(network, node, 1,
-      chgRes.nextIndex);
+    ({receiveAddress, changeAddrInfo} = wallet_addr_at(wallet,
+      extRes.nextIndex, chgRes.nextIndex));
   } else {
     const root = wallet_root(wallet);
     const ap = ls.derivPath || hd_path_def(netconf);
@@ -194,9 +219,8 @@ async function _wallet_fetch(wallet, refresh){
       wc_hd_scan(netconf, root, ap, 1, chain_height, refresh),
     ]);
     addrs = [...extRes.used, ...chgRes.used];
-    receiveAddress = hd_addr(network, root, ap, 0,
-      extRes.nextIndex).address;
-    changeAddrInfo = hd_addr(network, root, ap, 1, chgRes.nextIndex);
+    ({receiveAddress, changeAddrInfo} = wallet_addr_at(wallet,
+      extRes.nextIndex, chgRes.nextIndex));
   }
   c.addrs = addrs;
   // Sync headers for confirmed TXes, then store all TXes
@@ -345,35 +369,6 @@ async function _wallet_fetch(wallet, refresh){
   cs.cache_ver = cache_ver;
   await db_put('walletData:'+ls.id, cs);
   return wallet;
-}
-
-// The data of a wallet of a seed that was generated just now: nothing was
-// ever sent to it, so its data is known without asking the network. It is
-// the data _wallet_fetch() gives for an unused seed, and it is saved as
-// that data is: a screen opened before the wallet was ever refreshed (Get
-// Domain, by ?get_domain=) has its balance and its addresses.
-export async function wallet_new_init(wallet){
-  const {c, cs, netconf, network, ls} = wallet;
-  const root = wallet_root(wallet);
-  const ap = ls.derivPath || hd_path_def(netconf);
-  c.addrs = [];
-  cs.addrs = [];
-  c.receiveAddress = hd_addr(network, root, ap, 0, 0).address;
-  cs.receiveAddress = c.receiveAddress;
-  c.changeAddrInfo = hd_addr(network, root, ap, 1, 0);
-  cs.changeAddrInfo = {address: c.changeAddrInfo.address,
-    chain: c.changeAddrInfo.chain, index: c.changeAddrInfo.index};
-  c.confirmed = cs.confirmed = 0;
-  c.unconfirmed = cs.unconfirmed = 0;
-  c.balance = cs.balance = 0;
-  c.utxos = [];
-  cs.utxos = [];
-  // the default, until the network is asked (as el_estimatefee())
-  c.feeRate = cs.feeRate = netconf.fee_def;
-  c.transactions = cs.transactions = [];
-  c.ownedKeys = cs.ownedKeys = [];
-  cs.cache_ver = cache_ver;
-  await db_put('walletData:'+ls.id, cs);
 }
 
 export async function wallet_fetch(wallet, force){
