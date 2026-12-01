@@ -1,6 +1,4 @@
 import './node_env.js';
-import React from 'react';
-import {render} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 let Wallet = (await import('./wallet.jsx')).default;
 // head tags
