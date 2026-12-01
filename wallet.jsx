@@ -612,16 +612,14 @@ function Coin_icon({netconf, size=20}){
 
 function Wallet_card({wallet, onClick, onMine, onMinePool}){
   const {netconf} = wallet;
-  const [balance, setBalance] = useState(wallet.c.balance ?? null);
-  const [txCount, setTxCount] = useState(wallet.c.transactions?.length ?? null);
-  const [keysOwned, setKeysOwned] = useState(wallet.c.ownedKeys?.length ?? 0);
+  const [balance, setBalance] = useState(wallet.c.balance);
+  const [txCount, setTxCount] = useState(wallet.c.transactions.length);
+  const [keysOwned, setKeysOwned] = useState(wallet.c.ownedKeys.length);
   const [connErr, setConnErr] = useState(false);
   const is_valid = wallet.ls.type=='watch' || wallet.ls.type=='zpub'
     || bip39.validateMnemonic(wallet.ls.mnemonic);
 
   const fetch_update = ()=>{
-    if (wallet.c.balance==undefined)
-      return;
     setBalance(wallet.c.balance);
     setTxCount(wallet.c.transactions.length);
     setKeysOwned(wallet.c.ownedKeys.length);
@@ -665,8 +663,6 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
       <div style={{marginTop: 10}}>
         {connErr ? (
           <span style={{color: '#c00', fontSize: 12}}>Connection error</span>
-        ) : balance===null ? (
-          <span style={{color: '#aaa', fontSize: 12}}>Loading…</span>
         ) : (
           <>
             <div style={{fontWeight: 'bold'}}>
@@ -1060,10 +1056,7 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
       )}
       <div style={{marginTop: 6}}>
         <strong>Balance:</strong>{' '}
-        {balance===null
-          ? (connErr ? 'unavailable' : 'loading…')
-          : <Amount sat={balance} symbol={symbol} signed />
-        }
+        <Amount sat={balance} symbol={symbol} signed />
       </div>
       <div style={{display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap', alignItems: 'center'}}>
         <button onClick={onReceive}>Receive</button>
@@ -1107,9 +1100,7 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
         <h3>Transactions{updating && hasCached
           ? <span style={{color: '#aaa', fontSize: 12, fontWeight: 'normal'}}> updating…</span>
           : ''}</h3>
-        {!hasCached && updating ? (
-          <p style={{color: '#aaa'}}>Loading…</p>
-        ) : !transactions.length ? (
+        {!transactions.length ? (
           <div>
             <p>No transactions in wallet.</p>
             {netconf.lif_kv &&

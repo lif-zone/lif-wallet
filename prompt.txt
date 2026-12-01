@@ -2122,3 +2122,12 @@ wallet_cache_clear() sets it too. wallet_addr_at(): the receive and change
 address at given indexes, used by it and by _wallet_fetch().
 wallet_new_init() and its call in wallet.jsx ensure_lif_wallet(): removed.
 ---
+USER:
+(the wallet is always valid now, so "Loading..." can not show) please check
+[the hourglass], and remove the unused "Loading..."
+CLAUDE:
+wallet.jsx: removed the code for a balance that is not known yet, which can
+not happen any more: Wallet_card (the "Loading…" text, the ?? null of its
+states, the early return of fetch_update()), and the wallet page (the
+"loading…/unavailable" of Balance and the "Loading…" of Transactions).
+---
