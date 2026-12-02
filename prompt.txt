@@ -2199,3 +2199,18 @@ with console.error.
 Checked only for syntax errors: not loaded in a browser, not run through a
 win.
 ---
+USER:
+The mining widget and its error messages: an error is shown outside the
+widget, below it, and the inline mining of Register Domain does not show it
+at all. Split into two phases. First: just put the red error inside the
+widget itself. (the more accurate gray progress messages come after)
+
+CLAUDE:
+wallet.jsx: Mine_progress takes err and shows the red "Last status: ..."
+line inside its box, below the gray line. Mine_screen and Mine_pool_screen
+pass their last_err to it and no longer render the red block themselves.
+Mine_fund (the inline mining) listens to the status of its mining task and
+passes its err too, so the error now shows there.
+Checked: no syntax errors, and the wallet loads with the new code. The
+error display itself was not seen in a browser (a mining server was online).
+---

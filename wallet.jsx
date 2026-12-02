@@ -1698,6 +1698,7 @@ function Mine_fund({wallet, value, start, onEarned}){
   const [on, setOn] = useState(false);
   const [stats, setStats] = useState({});
   const [successV, setSuccessV] = useState(null);
+  const [err, setErr] = useState(null);
   const runningRef = useRef(false);
   const winVRef = useRef(0);
   useEffect(()=>{
@@ -1723,6 +1724,7 @@ function Mine_fund({wallet, value, start, onEarned}){
       while (runningRef.current){
         try {
           const et = mine_instant({netconf, saddr, target});
+          et.on('status', status=>setErr(status.err));
           et.on('update', up=>{
             cur_stats = {...cur_stats, ...up, ...mine_stats_calc(up)};
             setStats({...cur_stats});
@@ -1760,7 +1762,8 @@ function Mine_fund({wallet, value, start, onEarned}){
     : null;
   return (
     <div>
-      <Mine_progress on={on} stats={stats} symbol={symbol} successMsg={successMsg} mode="instant" />
+      <Mine_progress on={on} stats={stats} symbol={symbol}
+        successMsg={successMsg} mode="instant" err={err} />
       {!successV && (
         <div style={{marginTop: 8}}>
           {!on
@@ -1804,7 +1807,7 @@ function fmt_mine_time(seconds){
   return ''+Math.ceil(seconds/3600)+' hours';
 }
 
-function Mine_progress({on, stats, symbol, successMsg, mode}){
+function Mine_progress({on, stats, symbol, successMsg, mode, err}){
   const progress = successMsg ? 100 : (on ? mine_percent(stats)*100 : 0);
   const def = mode && mine_defaults[mode] || {};
   const reward = stats.reward || def.reward || 0;
@@ -1832,6 +1835,11 @@ function Mine_progress({on, stats, symbol, successMsg, mode}){
           </div>
         )
       }
+      {err && (
+        <div style={{fontSize: 13, color: '#c00', marginTop: 6}}>
+          Last status: {err}
+        </div>
+      )}
     </div>
   );
 }
@@ -1879,15 +1887,11 @@ function Mine_screen({wallet, start}){
           </label>
         ))}
       </div>
-      <Mine_progress on={on} stats={stats} symbol={symbol} mode={cur_mode} />
+      <Mine_progress on={on} stats={stats} symbol={symbol} mode={cur_mode}
+        err={last_err} />
       {on && status && !stats.mining && (
         <div style={{marginTop: 8, fontSize: 13, color: '#888'}}>
           Status: {status}
-        </div>
-      )}
-      {last_err && (
-        <div style={{marginTop: 8, fontSize: 13, color: '#c00'}}>
-          Last status: {last_err}
         </div>
       )}
       <table style={{marginTop: 16, borderCollapse: 'collapse', fontSize: 14}}>
@@ -1968,15 +1972,10 @@ function Mine_pool_screen({wallet}){
       <button onClick={toggle} style={{fontSize: 16, marginTop: 8}}>
         {on ? '⏹ Stop mining pool' : '▶ Start mining pool'}
       </button>
-      <Mine_progress on={on} stats={stats} symbol={symbol} />
+      <Mine_progress on={on} stats={stats} symbol={symbol} err={last_err} />
       {on && status && !stats.mining && (
         <div style={{marginTop: 8, fontSize: 13, color: '#888'}}>
           Status: {status}
-        </div>
-      )}
-      {last_err && (
-        <div style={{marginTop: 8, fontSize: 13, color: '#c00'}}>
-          Last status: {last_err}
         </div>
       )}
       <table style={{marginTop: 16, borderCollapse: 'collapse', fontSize: 14}}>
