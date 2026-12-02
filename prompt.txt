@@ -2156,3 +2156,18 @@ err that kv_tx_add() returns ("no funds"), instead of passing an undefined
 tx to tx_broadcast().
 Not changed: updating the wallet after a mining win.
 ---
+USER:
+so lets solve #2 (the mining widget does not add the mined coin to the
+wallet's coin list after a win, so Register right after mining says
+"no funds")
+
+CLAUDE:
+wallet.jsx: Mine_fund updates the wallet from the network after a win
+(wallet_fetch(wallet, true)), so the mined coin is in its coin list. Since
+the balance of the wallet now includes the win, the earned amount is no
+longer added on top of it: Mine_fund compares wallet_bal(wallet) to the
+needed value (winV state removed), and Balance_and_mine shows
+wallet_bal(wallet) read at render (its bal prop removed, 5 callers).
+Checked on a fresh wallet: Get Domain -> inline mining -> Register sent the
+registration.
+---

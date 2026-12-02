@@ -1685,7 +1685,6 @@ function Mine_fund({wallet, value, start, onEarned}){
   const {symbol} = netconf;
   const [on, setOn] = useState(false);
   const [stats, setStats] = useState({});
-  const [winV, setWinV] = useState(0);
   const [successV, setSuccessV] = useState(null);
   const runningRef = useRef(false);
   const winVRef = useRef(0);
@@ -1703,7 +1702,6 @@ function Mine_fund({wallet, value, start, onEarned}){
       return;
     runningRef.current = true;
     winVRef.current = 0;
-    setWinV(0);
     setSuccessV(null);
     setOn(true);
     let cur_stats = {};
@@ -1720,9 +1718,11 @@ function Mine_fund({wallet, value, start, onEarned}){
           const ret = yield et;
           if (ret.tx){
             winVRef.current += ret.reward_net;
-            setWinV(winVRef.current);
+            // the mined coin into the coin list of the wallet: its balance
+            // now includes it
+            yield wallet_fetch(wallet, true);
             onEarned?.(winVRef.current);
-            if (wallet_bal(wallet) + winVRef.current >= value){
+            if (wallet_bal(wallet)>=value){
               runningRef.current = false;
               setSuccessV(winVRef.current);
               setOn(false);
@@ -1741,9 +1741,7 @@ function Mine_fund({wallet, value, start, onEarned}){
     runningRef.et = null;
     setOn(false);
   };
-  const bal = wallet_bal(wallet);
-  const effectiveBal = bal + winV;
-  if (!successV && effectiveBal >= value)
+  if (!successV && wallet_bal(wallet)>=value)
     return null;
   const successMsg = successV
     ? <>Successfully mined <Amount sat={successV} symbol={symbol} signed />!</>
@@ -2363,15 +2361,16 @@ function Balance_available({bal, symbol, cost}){
   );
 }
 
-function Balance_and_mine({wallet, bal, cost, onSufficient}){
+function Balance_and_mine({wallet, cost, onSufficient}){
   const symbol = wallet.netconf.symbol;
+  // a win updates the wallet: setEarned only renders its new balance
   const [earned, setEarned] = useState(0);
-  const effectiveBal = bal + earned;
-  const insufficient = effectiveBal < cost;
+  const bal = wallet_bal(wallet);
+  const insufficient = bal < cost;
   useEffect(()=>{ onSufficient?.(!insufficient); }, [insufficient]);
   return (
     <div style={{fontSize: 13, color: '#666', marginTop: 4}}>
-      Balance: <Amount sat={effectiveBal} symbol={symbol} signed />
+      Balance: <Amount sat={bal} symbol={symbol} signed />
       {insufficient &&
         <div style={{color: 'red', fontSize: 12, marginTop: 2}}>
           Insufficient balance
@@ -3080,7 +3079,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       <Webapp_src_field webapp={webapp} set_webapp={set_webapp}
         onStatus={set_webappStatus} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <Balance_and_mine bal={bal} wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
+      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       {wallet.ls.mnemonic &&
         <Wallet_backup wallet={wallet} onUpdate={onUpdate} />
       }
@@ -3185,7 +3184,7 @@ function Kv_add_raw_screen({wallet, onSent}){
         {valError && <div style={{fontSize: 12, color: '#c00', marginTop: 3}}>Invalid JSON</div>}
       </div>
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <Balance_and_mine bal={bal} wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
+      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       <button onClick={handle_add} disabled={sending||!isValid||nameStatus=='taken'||valError} style={{marginTop: 12}}>
         {sending ? 'Sending…' : 'Send'}
       </button>
@@ -3232,7 +3231,7 @@ function Kv_send_screen({wallet, kv_d, onSent}){
   return (
     <div style={{marginTop: 16, maxWidth: 400}}>
       <h3>Transfer Name</h3>
-      <Balance_and_mine bal={bal} wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
+      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       <div style={{marginTop: 8, color: '#666', fontSize: 13}}>
         Transferring: <span style={{fontFamily: 'monospace'}}>{kv_d.key}</span>
       </div>
@@ -3280,7 +3279,7 @@ function Kv_edit_screen({wallet, kv_d, onSent}){
   return (
     <div style={{marginTop: 16, maxWidth: 400}}>
       <h3>Edit Domain Name</h3>
-      <Balance_and_mine bal={bal} wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
+      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       <div style={{marginTop: 8, color: '#666', fontSize: 13}}>
         Name: <span style={{fontFamily: 'monospace'}}>{kv_d.key}</span>
       </div>
@@ -3356,7 +3355,7 @@ function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
     <div style={{marginTop: 16, maxWidth: 480}}>
       <h3>Get Domain</h3>
       <div>Cost: <Amount sat={fee} symbol={netconf.symbol} cost /></div>
-      <Balance_and_mine bal={bal} wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
+      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       <Domain_name_field netconf={netconf} name={name} setName={setName}
         onStatus={setNameStatus} />
       <Webapp_src_field webapp={webapp} set_webapp={set_webapp}
