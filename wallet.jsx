@@ -276,6 +276,18 @@ function useMining(){
           cur_stats.win_n++;
           cur_stats.win_v += ret.reward;
         }
+        // a win used the address: update the wallet in the background, so
+        // the next rounds mine to a fresh one. The round right after the
+        // win may still start on the same address.
+        if (ret?.tx || ret?.height){
+          (async()=>{
+            try {
+              await wallet_fetch(wallet, true);
+            } catch(e){
+              console.error('wallet update after a win failed: '+e);
+            }
+          })();
+        }
         save_stats();
         yield esleep(1000);
       }

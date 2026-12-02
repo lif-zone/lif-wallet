@@ -2184,3 +2184,18 @@ one), not from the coin just spent.
 Not tested as a running pool: my test wallets do not hold enough for one
 payout. Checked only that the wallet loads with the new code.
 ---
+USER:
+The regular mine (not instant mine) should mine every time to a fresh
+address; it mines everything to the same address. After a win, update the
+wallet in the background: the round right after a win may still use the
+same address, but no more than 2 mines on the same address. yes, implement
+it.
+
+CLAUDE:
+wallet.jsx: the mining loop of the mining screen (solo and instant) starts
+wallet_fetch(wallet, true) after a win, without waiting for it. The next
+rounds read the updated wallet.c.receiveAddress. A failed update is logged
+with console.error.
+Checked only for syntax errors: not loaded in a browser, not run through a
+win.
+---
