@@ -9,7 +9,8 @@ import {mine, mine_worker_call, mine_steps,
   header_get_target, header_get_time, header_set_time,
   header_get_nonce, header_set_nonce, target_from_compact,
 } from './mine.js';
-import {tx_out_find, tx_broadcast, tx_send} from './wallet_db.js';
+import {tx_out_find, tx_broadcast, tx_send, wallet_fetch}
+  from './wallet_db.js';
 
 function _mine_steps(opt, steps=true){
   return steps && mine_slave_enable.includes('remote') ? mine_slave(opt) :
@@ -292,6 +293,7 @@ export function mine_instant_pool({wallet, reward_share, target}){
   const nslice = 1024;
   const slice_sz = Math.floor(0x100000000/nslice);
   let total_h = 0;
+  let pay_wait;
   try {
     const el = _el(netconf);
     const saddr = wallet.c.receiveAddress;
@@ -425,18 +427,31 @@ export function mine_instant_pool({wallet, reward_share, target}){
       console.log('valid offer - do share payout!');
       offer.win.push(win);
       nwin++;
-      let tx = tx_send({wallet, saddr_to: addr, value: pay_reward-fee, fee});
-      if (tx.err)
-        return _err('failed payout to valid offer! serious bug!');
-      pay_n++;
-      pay_v += pay_reward;
-      _this.emit('pay', tx);
-      do_update();
-      ret = yield tx_broadcast(netconf, tx.tx);
-      if (!ret)
-        return _err('failed broadcast TX of payout to valid offer!');
-      return {result: {tx: tx.tx.toHex(), txid: tx.tx.getId(),
-        reward: pay_reward-fee, fee, addr: addr}};
+      // one payout at a time: a payout spends coins of the wallet, and the
+      // next one is built only after the coin list of the wallet was
+      // updated. Otherwise it pays with the same, already spent, coin.
+      while (pay_wait)
+        yield pay_wait;
+      let wait = pay_wait = ewait();
+      try {
+        let tx = tx_send({wallet, saddr_to: addr, value: pay_reward-fee,
+          fee});
+        if (tx.err)
+          return _err('failed payout to valid offer! serious bug!');
+        pay_n++;
+        pay_v += pay_reward;
+        _this.emit('pay', tx);
+        do_update();
+        ret = yield tx_broadcast(netconf, tx.tx);
+        if (!ret)
+          return _err('failed broadcast TX of payout to valid offer!');
+        yield wallet_fetch(wallet, true);
+        return {result: {tx: tx.tx.toHex(), txid: tx.tx.getId(),
+          reward: pay_reward-fee, fee, addr: addr}};
+      } finally {
+        pay_wait = null;
+        wait.return();
+      }
     }); }
     while (1){
       yield etask.sleep(1000);

@@ -2171,3 +2171,16 @@ wallet_bal(wallet) read at render (its bal prop removed, 5 callers).
 Checked on a fresh wallet: Get Domain -> inline mining -> Register sent the
 registration.
 ---
+USER:
+so now fix the instant pool server (it pays every win with a coin it
+already spent)
+
+CLAUDE:
+mine_pool.js: mine_instant_pool() does one payout at a time (pay_wait), and
+after the broadcast of a payout it updates its wallet from the network
+(wallet_fetch(wallet, true)) before the next payout is built. So the next
+payout is funded from the updated coin list (the change of the previous
+one), not from the coin just spent.
+Not tested as a running pool: my test wallets do not hold enough for one
+payout. Checked only that the wallet loads with the new code.
+---
