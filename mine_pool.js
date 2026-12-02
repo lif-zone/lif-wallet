@@ -23,6 +23,8 @@ export function mine_solo({netconf, saddr, min, max, target, steps=true}){
   return etask(function*()
 {
   const _status = status=>this.emit('status', {status});
+  // let the caller attach its listeners: the first status is emitted here
+  yield etask.sleep(0);
   _status('getting block template');
   const el = _el(netconf);
   let template = yield el.mine_get_template(saddr);
@@ -189,6 +191,8 @@ export function mine_instant({netconf, saddr, target}){
     return _err(err);
   };
   const _status = status=>this.emit('status', {status});
+  // let the caller attach its listeners: the first status is emitted here
+  yield etask.sleep(0);
   _status('searching for pool servers');
   let {rg, sock, error} = yield lifnet.connect('mine_instant',
     {rg_block: rg=>rg.mine_instant?.cheat});
@@ -274,6 +278,8 @@ export function mine_instant_pool({wallet, reward_share, target}){
   const {pow} = netconf;
   const _this = this;
   const _status = status=>this.emit('status', {status});
+  // let the caller attach its listeners: the first status is emitted here
+  yield etask.sleep(0);
   if (mine_slave_enable.includes('slave')){
     _status('in slave mode. '+
       'disable "slave" in developer options to re-enable instant pool');

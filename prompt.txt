@@ -2214,3 +2214,24 @@ passes its err too, so the error now shows there.
 Checked: no syntax errors, and the wallet loads with the new code. The
 error display itself was not seen in a browser (a mining server was online).
 ---
+USER:
+now the second phase (the gray status line of the mining widget: show the
+phase during setup, and "Mining... XXX H/s" only when actually mining; the
+red error below the gray line)
+
+CLAUDE:
+wallet.jsx: Mine_progress takes status and shows it in its gray line;
+"Mining… N H/s" only when the task is past its setup (status 'mining', or
+'starting mining pool' for the pool: mine_status_active()). The gray
+"Status: ..." blocks of Mine_screen and Mine_pool_screen are removed; the
+inline mining (Mine_fund) passes its status too. New mine_status_set(), used
+by the three status listeners: an error keeps the phase it happened in and
+stays until the task is past its setup again (before, the next status
+cleared it).
+mine_pool.js: mine_solo, mine_instant and mine_instant_pool emitted their
+first status before the caller could listen, so it was lost (the reason for
+"Mining… 0 H/s" during setup). They now yield once first.
+Checked on the mining screen: instant with no server online shows
+"searching for pool servers" and the red error below; solo shows
+"Mining… N H/s" (its setup phase was too short to be seen).
+---
