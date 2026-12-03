@@ -79,7 +79,7 @@ function mine_steps_alt({pow, header, target, min, max}){
       let now = Date.now();
       up.hps = Math.round(step/Math.max(now-last, 1)*1000);
       last = now;
-      console.log('step', step);
+      0 && console.log('step', step);
       et.emit('update', up);
     },
     onComplete(res){ return etask(function*(){
