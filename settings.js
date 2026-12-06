@@ -6,7 +6,7 @@ import {BIP32Factory} from 'bip32';
 const bip32 = BIP32Factory(ecc);
 import {ECPairFactory} from 'ecpair';
 const ecpair = ECPairFactory(ecc);
-import {T, OE, OV, OA, lif_url_tr} from 'lif-kernel/util.js';
+import {T, OE, OV, OA, lif_url_tr} from 'lif-kernel/util';
 import {db_get, db_put, cache_ver} from './db_util.js';
 
 const sha256 = bitcoin.crypto.sha256;

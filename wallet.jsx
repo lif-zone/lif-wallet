@@ -6,7 +6,7 @@ import * as bitcoin from 'bitcoinjs-lib';
 import * as bip39 from 'bip39';
 import etask from 'lif-kernel/etask';
 import {OE, OV, OA, ewait, esleep, CE, CEL, json, assert, str}
-  from 'lif-kernel/util.js';
+  from 'lif-kernel/util';
 import {ipc_postmessage} from 'lif-kernel/rpc';
 import {npm_parse} from 'lif-kernel/lpm';
 const {split_ws} = str;

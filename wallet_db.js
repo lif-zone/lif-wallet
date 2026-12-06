@@ -1,7 +1,7 @@
 // wallet_db.js - bright wallet database and network
 import {T, OE, OV, OA, CE, CEL, ewait, assert,
   _try, version as util_version, date_time, str, lif_url_tr,
-} from 'lif-kernel/util.js';
+} from 'lif-kernel/util';
 import {lifnet} from 'lif-kernel/lifnet';
 let lif = globalThis.$lif ||= {};
 lif.assert = assert;
