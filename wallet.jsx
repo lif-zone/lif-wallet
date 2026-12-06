@@ -7,8 +7,8 @@ import * as bip39 from 'bip39';
 import etask from 'lif-kernel/etask';
 import {OE, OV, OA, ewait, esleep, CE, CEL, json, assert, str}
   from 'lif-kernel/util.js';
-import {ipc_postmessage} from 'lif-kernel/rpc.js';
-import {npm_parse} from 'lif-kernel/lpm.js';
+import {ipc_postmessage} from 'lif-kernel/rpc';
+import {npm_parse} from 'lif-kernel/lpm';
 const {split_ws} = str;
 import {settings_get, settings_save, settings_cs_fetch,
   wallet_db_init, wallet_fetch, wallet_subscribe,
