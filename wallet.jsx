@@ -3320,7 +3320,9 @@ function sub_dns(hostname){
   let v;
   let h = hostname.split('.').reverse();
   let sub_idx;
-  if (h[0]=='localhost')
+  if (h.length==1)
+    sub_idx = 0; // LIF-DOMAIN
+  else if (h[0]=='localhost')
     sub_idx = 1; // LIF-DOMAIN.localhost
   else
     sub_idx = 2; // LIF-DOMAIN.lif.zone
