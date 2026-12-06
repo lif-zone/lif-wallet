@@ -1,6 +1,6 @@
 // electrum.js - ElectrumX JSON-RPC client
-import {ewait, assert, str} from 'lif-kernel/util.js';
-import {rpc_websocket} from 'lif-kernel/rpc.js';
+import {ewait, assert, str} from 'lif-kernel/util';
+import {rpc_websocket} from 'lif-kernel/rpc';
 import {lifnet} from 'lif-kernel/lifnet';
 
 function ws_origin(){
