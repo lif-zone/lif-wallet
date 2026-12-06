@@ -2235,3 +2235,13 @@ Checked on the mining screen: instant with no server online shows
 "searching for pool servers" and the red error below; solo shows
 "Mining… N H/s" (its setup phase was too short to be seen).
 ---
+USER:
+in lif-wallet ?get_domain=DOMAIN today only works for xxx.pub.site (and all
+other 2 level TLDs), xxx.localhost, but does not work for just xxx.
+get_domain=my-domain.pub.site works, get_domain=my-domain does not. Please add
+support also for that.
+
+CLAUDE:
+wallet.jsx sub_dns(): a name without a dot is the domain name itself
+(sub_idx = 0), so ?get_domain=my-domain fills 'my-domain' in Get Domain.
+---
