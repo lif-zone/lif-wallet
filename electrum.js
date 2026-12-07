@@ -42,13 +42,15 @@ class electrum_rpc {
       fn(...args);
   }
   async connect(){
-    const set_error = (error)=>{
+    const set_error = error=>{
       console.error('rpc_connect', error);
+      let wait = this.wait;
+      if (!wait)
+        return {error};
+      this.wait = null;
       this.error = error;
       this.close();
-      this.wait.return({error});
-      this.wait = null;
-      return {error};
+      return wait.return({error});
     };
     if (this.state=='online')
       return this.rpc;
