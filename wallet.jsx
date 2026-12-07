@@ -340,7 +340,7 @@ function BrightWallet(){
       setScreen('wallet_get_domain');
       return;
     }
-    if (params.get('mine')){
+    if (params.has('mine')){
       const id = select_lif_wallet();
       setWallets(wallets_get());
       setActiveWalletId(id);
