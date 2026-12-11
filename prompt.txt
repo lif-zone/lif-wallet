@@ -2252,3 +2252,10 @@ CLAUDE:
 package.json: the serve script port changed from 4201 to 1802, so each
 project has its own 18xx port.
 ---
+USER:
+In what places WHOIS should be added? [...] do 1, 2, 3, 4, 6.
+
+CLAUDE:
+wallet.jsx Domain_name_field: "Domain is taken" is followed by a link
+"who holds it?" to whois<ending>/?q=<name><ending>, opened in a new tab.
+---

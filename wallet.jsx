@@ -3018,7 +3018,9 @@ function Domain_name_field({netconf, name, setName, onStatus}){
       {status=='invalid' && msg('#c00', 'Invalid domain name')}
       {status=='checking' && msg('#aaa', 'Checking availability...')}
       {status=='available' && msg('green', 'Domain is available')}
-      {status=='taken' && msg('#c00', 'Domain is taken')}
+      {status=='taken' && msg('#c00', <>Domain is taken - <a
+        href={'https://whois'+domain_ending()+'/?q='+name+domain_ending()}
+        target="_blank" rel="noopener">who holds it?</a></>)}
       {status=='error' && msg('#c00', 'Cannot check the domain: '+error)}
     </div>
   );
