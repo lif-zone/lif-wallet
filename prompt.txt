@@ -2245,3 +2245,10 @@ CLAUDE:
 wallet.jsx sub_dns(): a name without a dot is the domain name itself
 (sub_idx = 0), so ?get_domain=my-domain fills 'my-domain' in Get Domain.
 ---
+USER:
+move the-guide to 1801. move lif-wallet to 1802. move lif-inscription to 1810.
+
+CLAUDE:
+package.json: the serve script port changed from 4201 to 1802, so each
+project has its own 18xx port.
+---
