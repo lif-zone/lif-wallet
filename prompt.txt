@@ -2259,3 +2259,17 @@ CLAUDE:
 wallet.jsx Domain_name_field: "Domain is taken" is followed by a link
 "who holds it?" to whois<ending>/?q=<name><ending>, opened in a new tab.
 ---
+USER:
+in lif-wallet, in the "Domain name" view page, it shows https://fullnode.pub.site
+https://fullnode.lif.site https://fullnode.lif.zone. instead should show only
+the domain as it gets it from the current window.location, and in addition the
+domains that appear in LIF_DOMAINS. If the current domain is already listed in
+LIF_DOMAINS, dont show it twice. Also, between "View Transaction" and
+"Transfer Domain" add a button "View WHOIS", which links to whois.
+
+CLAUDE:
+wallet.jsx Kv_info_screen: the links are the domain of the current site
+(domain_ending()) first, then LIF_DOMAINS without it. A "View WHOIS" button
+between View Transaction and Transfer Domain Name opens
+whois<ending>/?q=<name><ending> in a new tab (for dns/ keys only).
+---

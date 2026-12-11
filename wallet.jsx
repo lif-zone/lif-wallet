@@ -2072,12 +2072,18 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
   const [editVal, setEditVal] = useState('');
   const startEdit = ()=>{ setEditVal(json(kv_d.val)); setEditing(true); };
   const isSpent = kv_d._kstatus=='spent';
+  const dns_name = kv_is_dns(kv_d.key);
+  // the domain of the site the user is on, then the other LIF domains
+  const cur_domain = domain_ending().slice(1);
+  const domains = [cur_domain, ...LIF_DOMAINS.filter(d=>d!=cur_domain)];
+  const whois_url = 'https://whois'+domain_ending()+'/?q='+dns_name
+    +domain_ending();
   return (
     <div style={{marginTop: 16, maxWidth: 600}}>
       <h3>Domain Name <span style={{color: statusColor, fontFamily: 'monospace'}}>{kv_d.key}</span></h3>
       {(()=>{ const dns = kv_is_dns(kv_d.key); return dns && (
         <div style={{marginTop: 8}}>
-          {LIF_DOMAINS.map(domain=>(
+          {domains.map(domain=>(
             <div key={domain}>
               <a href={`https://${dns}.${domain}`} target="_blank" rel="noreferrer">
                 https://{dns}.{domain}
@@ -2123,6 +2129,9 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
         </div>
         <div style={{marginTop: 8, display: 'flex', gap: 8}}>
           {settings.ls.devtools && <button onClick={()=>onViewTx(tx)}>View Transaction</button>}
+          {dns_name && <button
+            onClick={()=>window.open(whois_url, '_blank', 'noopener')}>
+            View WHOIS</button>}
           <button onClick={onTransfer} disabled={isSpent}
             style={{color: '#c00', border: '1px solid #c00', background: 'transparent'}}>
             Transfer Domain Name
