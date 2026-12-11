@@ -356,7 +356,6 @@ export function kv_tx_edit({wallet, kv_d, fee, in_calc}){
   return tx_fund({wallet, p, in_sign, fee});
 }
 
-export const LIF_DOMAINS = ['pub.site', 'lif.site', 'lif.net', 'bright.life'];
 export function kv_is_dns(key){
   if (!key.startsWith('dns/'))
     return;

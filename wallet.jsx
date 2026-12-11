@@ -17,8 +17,7 @@ import {settings_get, settings_save, settings_cs_fetch,
   _el, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize_broadcast,
   kv_tx_send, kv_tx_edit, kv_tx_add, tx_broadcast,
   wallet_cache_clear, wallet_bal, wallet_locate_addr, wallet_locate_txid,
-  kv_is_dns, LIF_DOMAINS,
-  LIF_SERVER_DEF, lif_server_get, lif_server_set,
+  kv_is_dns, LIF_SERVER_DEF, lif_server_get, lif_server_set,
   buf_to_hex, db_clear_all, parse_xpub, parse_xkey, xpub_derive_addr,
   sign_message, verify_message,
 } from './wallet_db.js';
@@ -31,6 +30,7 @@ const settings = settings_get();
 settings_cs_fetch(); // async in background
 mine_slave_set(settings.ls.mine_slave||'');
 
+const LIF_DOMAINS = ['pub.site', 'lif.site', 'bright.life'];
 // Amount display mode
 const Amount_context = createContext(null);
 function Amount_provider({children}){
