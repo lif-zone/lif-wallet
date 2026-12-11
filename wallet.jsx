@@ -16,13 +16,15 @@ import {settings_get, settings_save, settings_cs_fetch,
   hd_wallet, hd_path_def, hd_root, hd_xpub, hd_addr, addr_valid,
   _el, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize_broadcast,
   kv_tx_send, kv_tx_edit, kv_tx_add, tx_broadcast,
-  wallet_cache_clear, wallet_bal, wallet_locate_addr, wallet_locate_txid, kv_is_dns, LIF_DOMAINS,
+  wallet_cache_clear, wallet_bal, wallet_locate_addr, wallet_locate_txid,
+  kv_is_dns, LIF_DOMAINS,
   LIF_SERVER_DEF, lif_server_get, lif_server_set,
   buf_to_hex, db_clear_all, parse_xpub, parse_xkey, xpub_derive_addr,
   sign_message, verify_message,
 } from './wallet_db.js';
 import {mine_stats_calc, mine_stats_calc_default} from './mine.js';
-import {mine_solo, mine_instant, mine_instant_pool, mine_slave_set} from './mine_pool.js';
+import {mine_solo, mine_instant, mine_instant_pool, mine_slave_set,
+  } from './mine_pool.js';
 
 await wallet_db_init();
 const settings = settings_get();
