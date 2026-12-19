@@ -2422,3 +2422,25 @@ settings.js: explorer_tx of lif and liftest is 'https://explorer.pub.site/tx/'
 (was lif_url_tr('http://explorer.lif/tx/'), which gave
 explorer.localhost:PORT on localhost). Unused lif_url_tr import removed.
 ---
+USER:
+shared components: Field, Send_button, Row and Screen; make all screens
+uniform.
+
+CLAUDE:
+wallet.jsx, section "Shared components":
+- Screen({title, wide}): the title and the width of a screen. 20 screens;
+  all titles are h3 with the same margin and the "form" width (Settings,
+  Developer Tools and Add Wallet were h2/narrow, Coin Details was a box).
+  Add Wallet: its two buttons are in a row under the title.
+- Field({label, value, onChange, mono, rows}): a label and its input or
+  textarea; children are the lines below it. 14 places.
+- Send_button({onClick, sending, disabled, text, busy}): 8 places, all
+  with the same margin. The PSBT Broadcast button showed the wrong state
+  (sending in place of broadcasting): fixed by it.
+- Row({label, mono}): a row of a label/value table. 27 rows; the local Row
+  of the coin screen removed.
+- BrightWallet: the local Screen variable renamed Cur_screen.
+- 3452 -> 3353 lines.
+- checked: snapshots of 12 screens looked at; add wallet, rename, and a
+  real send from the test wallet.
+---
