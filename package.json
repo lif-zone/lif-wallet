@@ -12,7 +12,6 @@
   ],
   "dependencies": {
     "@bitcoinerlab/secp256k1": "1.2.0",
-    "assert": "1.5.1",
     "bip32": "5.0.0",
     "bip39": "3.1.0",
     "bitcoinjs-lib": "7.0.1",
