@@ -2376,3 +2376,11 @@ wallet.jsx:
   setFee() after a send (the screen closes).
 - 3531 -> 3452 lines.
 ---
+USER:
+(test of a real send with the LIF test wallet) - found: the message box
+has another font than the page.
+
+CLAUDE:
+style.css: the font rules moved from .app to body. The modal and the QR
+scanner are rendered outside .app, so they had the browser's serif font.
+---
