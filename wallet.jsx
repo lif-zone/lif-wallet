@@ -3401,7 +3401,14 @@ function useSend(wallet, nav){
       if (err)
         throw Error(err);
       const txid = tx.getId();
-      await tx_broadcast(wallet.netconf, tx);
+      try {
+        await tx_broadcast(wallet.netconf, tx);
+      } catch(err){
+        // the error of the server is a string
+        return await modal.alert(<>Failed broadcasting the transaction.
+          <div className="mt8 small muted">Details: the server responded:
+            {' '+(err.message||err)}</div></>);
+      }
       await modal.alert(<>{msg}<br/>TXID: {txid}{explorer_tx && <><br/>
         <a href={explorer_tx+txid} target="_blank"
           rel="noopener noreferrer">View in block explorer</a></>}</>);

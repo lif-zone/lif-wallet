@@ -2384,3 +2384,15 @@ CLAUDE:
 style.css: the font rules moved from .app to body. The modal and the QR
 scanner are rendered outside .app, so they had the browser's serif font.
 ---
+USER:
+a failed broadcast showed an empty box. It should tell it failed
+broadcasting the transaction, and in the details that the server responded
+XXX (the server's response).
+
+CLAUDE:
+wallet.jsx useSend(): the broadcast has its own catch: "Failed broadcasting
+the transaction." and below, small: "Details: the server responded: XXX".
+The server's error is a string, so err.message was empty.
+Checked with a real send from the test wallet: the box shows
+"Details: the server responded: Error: Job was destroyed."
+---
