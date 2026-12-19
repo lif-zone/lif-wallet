@@ -1695,6 +1695,9 @@ function Mine_screen({wallet, start}){
       </div>
       <Mine_progress on={on} stats={stats} symbol={symbol} mode={cur_mode}
         status={status} err={last_err} />
+      {wallet.ls.mnemonic &&
+        <Wallet_backup wallet={wallet} />
+      }
       <table className="mt16">
         <tbody>
           <Row label="Mined">
@@ -2588,6 +2591,11 @@ function mnemonic_norm(mn){
   return split_ws(mn.toLowerCase()).join(' ');
 }
 
+// a wallet whose seed words the user wrote down (or that has none)
+function wallet_backed_up(wallet){
+  return !wallet.ls.mnemonic || !!wallet.ls.backup_date;
+}
+
 // Wallet Backup Validate
 function Wallet_backup({wallet, onCancel, force}){
   const [phase, setPhase] = useState('show');
@@ -2757,6 +2765,7 @@ function Kv_add_screen({wallet, nav}){
   const {name, webapp} = form.v;
   return (
     <Tx_form wallet={wallet} nav={nav} form={form} title="Register Domain"
+      valid={wallet_backed_up(wallet)}
       build={fee=>kv_tx_add({wallet, key: 'dns/'+name,
         val: JSON.stringify({webapp}), fee})}
       sent="Domain registration sent!" text="Register" busy="Registering…">
@@ -2881,9 +2890,13 @@ function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
         onSufficient={form.field('bal').onValid} />
       <Domain_name_field {...form.field('name')} netconf={wallet.netconf} />
       <Webapp_src_field {...form.field('webapp')} />
+      {wallet.ls.mnemonic &&
+        <Wallet_backup wallet={wallet} />
+      }
       <Send_button
         onClick={()=>send(()=>build(fee), 'Domain registration sent!')}
-        sending={sending} disabled={!form.valid} text="Register"
+        sending={sending} disabled={!form.valid||!wallet_backed_up(wallet)}
+        text="Register"
         busy="Registering…" />
     </Screen>
   );

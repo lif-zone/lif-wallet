@@ -2515,3 +2515,18 @@ wallet.jsx:
 - checked: the two new urls, /get_domain alone, the two old urls, Back
   from each, and a reload after /mine and Back.
 ---
+USER:
+yes, fix it now as its own commit (a newcomer arriving by /get_domain or
+/mine is never asked to back up the seed words, and can lose the domain)
+
+CLAUDE:
+wallet.jsx:
+- Get_domain_screen (/get_domain) and Mine_screen (/mine): show the
+  Wallet_backup box while the wallet is not backed up. Since 2026-05-21
+  the box was only in Kv_add_screen and Wallet Settings.
+- wallet_backed_up(wallet). Register is off until the wallet is backed up,
+  in Get_domain_screen and Kv_add_screen. Mining is not blocked.
+- checked in the test wallet: /mine shows the box; /get_domain shows it
+  with Register off; wrong words keep Continue off; the right words and
+  Continue remove the box and turn Register on, also after a reload.
+---
