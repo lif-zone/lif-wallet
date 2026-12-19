@@ -2468,3 +2468,24 @@ wallet.jsx:
 - checked: eslint; a real registration of claude-test-mxuxjo1v from the
   test wallet.
 ---
+USER:
+implement useForm() this way on those six screens
+
+CLAUDE:
+wallet.jsx:
+- useForm(init) in place of useFormValid(): the values of a form (v, set)
+  and whether its fields are valid (valid); field(name) gives a field its
+  value, onChange and onValid.
+- Domain_name_field and Webapp_src_field: props value/onChange/onValid, as
+  Addr_field and Amount_field (onStatus removed).
+- Tx_form: takes form; the fee follows form.v (deps prop removed), the
+  button follows form.valid.
+- on it: Send_screen, Send_coin_screen, Kv_add_screen (24 -> 16 lines),
+  Kv_add_raw_screen, Kv_send_screen, Get_domain_screen (45 -> 21; its four
+  alerts removed, the button was already off in those cases).
+- Transfer Name: the fee is calculated again when the address changes.
+- 3304 -> 3272 lines.
+- checked: eslint; Send screen snapshot identical; Register Domain and Get
+  Domain (?get_domain=) filled: available, cost, button on; a real send
+  from the test wallet.
+---

@@ -2056,13 +2056,19 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
   );
 }
 
-function useFormValid(){
-  const [states, setStates] = useState({});
-  const setValid = (key, valid)=>{
-    setStates(s=>s[key]===valid ? s : {...s, [key]: valid});
-  };
-  const isValid = OV(states).every(Boolean);
-  return {setValid, isValid};
+// the values of a form, and whether its fields are valid.
+// v: the values. set(name, value). valid: every field is valid.
+// field(name): the value, onChange and onValid of one field
+function useForm(init){
+  const [v, setV] = useState(init);
+  const [ok, setOk] = useState({});
+  const set_in = (setter, name, val)=>
+    setter(o=>o[name]===val ? o : {...o, [name]: val});
+  const set = (name, val)=>set_in(setV, name, val);
+  const set_valid = (name, val)=>set_in(setOk, name, val);
+  const field = name=>({value: v[name], onChange: val=>set(name, val),
+    onValid: val=>set_valid(name, val)});
+  return {v, set, set_valid, field, valid: OV(ok).every(Boolean)};
 }
 
 // Mine On indicator
@@ -2338,9 +2344,8 @@ function Send_screen({wallet, nav}){
   const modal = useModal();
   const {netconf, network, c: {utxos=[], changeAddrInfo}} = wallet;
   const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
-  const {setValid, isValid} = useFormValid();
-  const [toAddress, setToAddress] = useState('');
-  const [amountSat, setAmountSat] = useState(0);
+  const form = useForm({to: '', amount: 0});
+  const {to: toAddress, amount: amountSat} = form.v;
   const {sending, send} = useSend(wallet, nav);
   const [broadcasting, setBroadcasting] = useState(false);
   const [fee, setFee] = useState(0);
@@ -2353,8 +2358,7 @@ function Send_screen({wallet, nav}){
   const streamRef = useRef(null);
   const [scanning, setScanning] = useState(false);
   const bal = wallet_bal(wallet);
-  const balOk = amountSat + fee <= bal;
-  useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
+  const isValid = form.valid && amountSat+fee<=bal;
   useEffect(()=>{
     const value = amountSat || 1;
     const saddr_to = toAddress || changeAddrInfo?.address;
@@ -2365,7 +2369,7 @@ function Send_screen({wallet, nav}){
       : tx_send({wallet, saddr_to, value});
     setFee(r.fee||0);
   }, [amountSat, utxos]);
-  const handleSendAll = ()=>setAmountSat(Math.max(1, bal - fee));
+  const handleSendAll = ()=>form.set('amount', Math.max(1, bal - fee));
   const handleSend = async()=>{
     await send(()=>tx_send({wallet,
       saddr_to: toAddress, value: amountSat, fee}),
@@ -2503,8 +2507,8 @@ function Send_screen({wallet, nav}){
         <Balance_available bal={bal} symbol={symbol} cost={amountSat+fee} />
         <button onClick={handleSendAll} className="btn_small nowrap">Send all funds</button>
       </div>
-      <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
-      <Amount_field value={amountSat} onChange={setAmountSat} symbol={symbol} onValid={v=>setValid('amount',v)} min={1} />
+      <Addr_field {...form.field('to')} netconf={netconf} />
+      <Amount_field {...form.field('amount')} symbol={symbol} min={1} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
       {is_watch
         ? <button onClick={handleCreatePsbt} disabled={sending||!isValid}
@@ -2535,16 +2539,15 @@ function Send_coin_screen({wallet, coin, nav}){
     const coinUtxo = (wallet.c.utxos||[]).find(u=>u.tx_hash==coin.txHash && u.tx_pos==coin.voutIndex);
     return {...wallet, c: {...wallet.c, utxos: coinUtxo ? [coinUtxo] : []}};
   }, []);
-  const {setValid, isValid} = useFormValid();
-  const [toAddress, setToAddress] = useState('');
   const [fee, setFee] = useState(()=>{
     const r = tx_send({wallet: coinWallet, saddr_to: changeAddrInfo.address, value: 1});
     return r.fee || 0;
   });
-  const [amountSat, setAmountSat] = useState(()=>Math.max(1, coin.value - fee));
+  const form = useForm({to: '', amount: Math.max(1, coin.value - fee)});
+  const {to: toAddress, amount: amountSat} = form.v;
   const {sending, send} = useSend(wallet, nav);
   const coinOk = amountSat + fee <= coin.value;
-  useEffect(()=>{ setValid('bal', coinOk); }, [coinOk]);
+  const isValid = form.valid && coinOk;
   useEffect(()=>{
     const value = amountSat || 1;
     const saddr_to = toAddress || changeAddrInfo.address;
@@ -2564,8 +2567,8 @@ function Send_coin_screen({wallet, coin, nav}){
           <div className="mt4 small err">Insufficient coin value</div>
         )}
       </div>
-      <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
-      <Amount_field value={amountSat} onChange={setAmountSat} symbol={symbol} onValid={v=>setValid('amount',v)} min={1} />
+      <Addr_field {...form.field('to')} netconf={netconf} />
+      <Amount_field {...form.field('amount')} symbol={symbol} min={1} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
       <Send_button onClick={handleSend} sending={sending} disabled={!isValid}
         text="Send" busy="Sending…" />
@@ -2659,9 +2662,8 @@ function domain_ending(){
 
 // The domain name field of Register Domain and Get Domain: the name between
 // 'https://' and the ending, and below it whether the name is valid and
-// available. onStatus gets: null (empty), 'invalid', 'checking',
-// 'available', 'taken' or 'error'.
-function Domain_name_field({netconf, name, setName, onStatus}){
+// available. valid: a name that is not invalid and not taken.
+function Domain_name_field({netconf, value: name, onChange, onValid}){
   const [status, setStatus] = useState(null);
   const [error, setError] = useState('');
   useEffect(()=>{
@@ -2694,7 +2696,8 @@ function Domain_name_field({netconf, name, setName, onStatus}){
     })();
     return ()=>{ cancelled = true; };
   }, [name]);
-  useEffect(()=>{ onStatus?.(status); }, [status]);
+  const valid = !!name && status!='taken' && status!='invalid';
+  useEffect(()=>{ onValid(valid); }, [valid]);
   const msg = (color, text)=>
     <div className="mt4 small" style={{color}}>{text}</div>;
   return (
@@ -2705,7 +2708,7 @@ function Domain_name_field({netconf, name, setName, onStatus}){
         <input
           placeholder="your-domain"
           value={name}
-          onChange={e=>setName(e.target.value.trim().toLowerCase())}
+          onChange={e=>onChange(e.target.value.trim().toLowerCase())}
           className="flex1 small mono"
         />
         <span>{domain_ending()}</span>
@@ -2726,14 +2729,14 @@ function webapp_valid(webapp){
 }
 
 // The website source field of Register Domain and Get Domain
-function Webapp_src_field({webapp, set_webapp, onStatus}){
-  const status = !webapp ? null : webapp_valid(webapp) ? 'valid' : 'invalid';
-  useEffect(()=>{ onStatus?.(status); }, [status]);
+function Webapp_src_field({value, onChange, onValid}){
+  const valid = webapp_valid(value);
+  useEffect(()=>{ onValid(valid); }, [valid]);
   return (
-    <Field label="Website source code (npm, github, gitlab):" value={webapp}
-      onChange={v=>set_webapp(v.trim())}
+    <Field label="Website source code (npm, github, gitlab):" value={value}
+      onChange={v=>onChange(v.trim())}
       placeholder="git://github.com/lif-zone/lif-basic or npm:lif-basic" mono>
-      {status=='invalid' &&
+      {value && !valid &&
         <div className="mt4 small err">
           Invalid website source</div>}
     </Field>
@@ -2742,23 +2745,15 @@ function Webapp_src_field({webapp, set_webapp, onStatus}){
 
 // DNS Domain registration screen (simplified: key=dns/<name>, val={webapp:...})
 function Kv_add_screen({wallet, nav}){
-  const {netconf} = wallet;
-  const [name, setName] = useState('');
-  const [webapp, set_webapp] = useState('');
-  const [nameStatus, setNameStatus] = useState(null);
-  const [webappStatus, set_webappStatus] = useState(null);
+  const form = useForm({name: '', webapp: ''});
+  const {name, webapp} = form.v;
   return (
-    <Tx_form wallet={wallet} nav={nav} title="Register Domain"
-      build={fee=>kv_tx_add({wallet, key: 'dns/'+name.trim(),
-        val: JSON.stringify({webapp: webapp.trim()}), fee})}
-      deps={[name, webapp]}
-      valid={!!name && nameStatus!='taken' && nameStatus!='invalid' &&
-        webappStatus=='valid'}
+    <Tx_form wallet={wallet} nav={nav} form={form} title="Register Domain"
+      build={fee=>kv_tx_add({wallet, key: 'dns/'+name,
+        val: JSON.stringify({webapp}), fee})}
       sent="Domain registration sent!" text="Register" busy="Registering…">
-      <Domain_name_field netconf={netconf} name={name} setName={setName}
-        onStatus={setNameStatus} />
-      <Webapp_src_field webapp={webapp} set_webapp={set_webapp}
-        onStatus={set_webappStatus} />
+      <Domain_name_field {...form.field('name')} netconf={wallet.netconf} />
+      <Webapp_src_field {...form.field('webapp')} />
       {wallet.ls.mnemonic &&
         <Wallet_backup wallet={wallet} />
       }
@@ -2769,8 +2764,8 @@ function Kv_add_screen({wallet, nav}){
 // Raw KV add screen (devtools)
 function Kv_add_raw_screen({wallet, nav}){
   const {netconf} = wallet;
-  const [kv_key, set_kv_key] = useState('');
-  const [kv_val, set_kv_val] = useState('');
+  const form = useForm({key: '', val: ''});
+  const {key: kv_key, val: kv_val} = form.v;
   const [nameStatus, setNameStatus] = useState(null);
   const [valError, setValError] = useState(false);
   useEffect(()=>{
@@ -2791,14 +2786,13 @@ function Kv_add_raw_screen({wallet, nav}){
     })();
   }, [kv_key]);
   return (
-    <Tx_form wallet={wallet} nav={nav} title="Write Key/Value"
+    <Tx_form wallet={wallet} nav={nav} form={form} title="Write Key/Value"
       build={fee=>kv_tx_add({wallet, key: kv_key.trim(), val: kv_val.trim(),
         fee})}
-      deps={[kv_key, kv_val]}
       valid={!!kv_key.trim() && !!kv_val.trim() && nameStatus!='taken' &&
         !valError}
       sent="Key/value sent!" text="Send" busy="Sending…">
-      <Field label="Key:" value={kv_key} onChange={v=>set_kv_key(v.trim())}
+      <Field label="Key:" value={kv_key} onChange={v=>form.set('key', v.trim())}
         placeholder="e.g. dns/myname" mono>
         {nameStatus=='checking' && <div className="mt4 small muted">Checking…</div>}
         {nameStatus=='available' && <div className="mt4 small ok">Available</div>}
@@ -2806,7 +2800,7 @@ function Kv_add_raw_screen({wallet, nav}){
       </Field>
       <Field label="Value:" value={kv_val}
         onChange={v=>{
-          set_kv_val(v);
+          form.set('val', v);
           try {
             JSON.parse(v);
             setValError(false);
@@ -2821,20 +2815,17 @@ function Kv_add_raw_screen({wallet, nav}){
 
 // KV Name Transfer Screen
 function Kv_send_screen({wallet, kv_d, nav}){
-  const [toAddress, setToAddress] = useState('');
-  const [addr_ok, set_addr_ok] = useState(false);
+  const form = useForm({to: ''});
   // without an address yet: to the wallet itself, for the fee
-  const saddr_to = toAddress.trim()||wallet.c.changeAddrInfo.address;
+  const saddr_to = form.v.to||wallet.c.changeAddrInfo.address;
   return (
-    <Tx_form wallet={wallet} nav={nav} title="Transfer Name"
+    <Tx_form wallet={wallet} nav={nav} form={form} title="Transfer Name"
       build={fee=>kv_tx_send({wallet, kv_d, saddr_to, fee})}
-      valid={addr_ok}
       sent="Name transferred!" text="Transfer" busy="Transferring…">
       <div className="mt8 small muted">
         Transferring: <span className="mono">{kv_d.key}</span>
       </div>
-      <Addr_field value={toAddress} onChange={setToAddress}
-        netconf={wallet.netconf} onValid={set_addr_ok} />
+      <Addr_field {...form.field('to')} netconf={wallet.netconf} />
     </Tx_form>
   );
 }
@@ -2869,47 +2860,23 @@ function sub_dns(hostname){
 }
 
 function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
-  const modal = useModal();
-  const {netconf} = wallet;
-  const {setValid, isValid} = useFormValid();
-  const [name, setName] = useState(sub_dns(domain).toLowerCase());
-  const [webapp, set_webapp] = useState(_webapp);
+  const form = useForm({name: sub_dns(domain).toLowerCase(), webapp: _webapp});
+  const {name, webapp} = form.v;
   const {sending, send} = useSend(wallet, nav);
-  const [nameStatus, setNameStatus] = useState(null);
-  const [webappStatus, set_webappStatus] = useState(null);
-  const kv_key = ()=>'dns/'+name.trim();
-  const kv_val = ()=>JSON.stringify({webapp: webapp.trim()});
-  const [fee, setFee] = useState(0);
-  const bal = wallet_bal(wallet);
-  const balOk = fee <= bal;
-  useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
-  useEffect(()=>{
-    let {fee} = kv_tx_add({wallet, key: kv_key(), val: kv_val()});
-    setFee(fee);
-  }, [name, webapp]);
-  const handle_add = async()=>{
-    if (!name.trim())
-      return await modal.alert('Name is required');
-    if (!domain_name_valid(name))
-      return await modal.alert('Invalid domain name');
-    if (!webapp.trim())
-      return await modal.alert('Webapp is required');
-    if (!webapp_valid(webapp))
-      return await modal.alert('Invalid website source');
-    await send(()=>kv_tx_add({wallet, key: kv_key(), val: kv_val(), fee}),
-      'Domain registration sent!');
-  };
+  const build = fee=>kv_tx_add({wallet, key: 'dns/'+name,
+    val: JSON.stringify({webapp}), fee});
+  const fee = useMemo(()=>build().fee, [form.v]);
   return (
     <Screen title="Get Domain">
-      <div>Cost: <Amount sat={fee} symbol={netconf.symbol} cost /></div>
-      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
-      <Domain_name_field netconf={netconf} name={name} setName={setName}
-        onStatus={setNameStatus} />
-      <Webapp_src_field webapp={webapp} set_webapp={set_webapp}
-        onStatus={set_webappStatus} />
-      <Send_button onClick={handle_add} sending={sending}
-        disabled={!isValid||!name||nameStatus=='taken'||nameStatus=='invalid'||webappStatus!='valid'}
-        text="Register" busy="Registering…" />
+      <div>Cost: <Amount sat={fee} symbol={wallet.netconf.symbol} cost /></div>
+      <Balance_and_mine wallet={wallet} cost={fee}
+        onSufficient={form.field('bal').onValid} />
+      <Domain_name_field {...form.field('name')} netconf={wallet.netconf} />
+      <Webapp_src_field {...form.field('webapp')} />
+      <Send_button
+        onClick={()=>send(()=>build(fee), 'Domain registration sent!')}
+        sending={sending} disabled={!form.valid} text="Register"
+        busy="Registering…" />
     </Screen>
   );
 }
@@ -3248,21 +3215,22 @@ function useSend(wallet, nav){
 // a screen that sends a transaction: its fields (children), then the fee,
 // the balance and the send button.
 // build(fee): builds the transaction; without a fee: for its fee.
-// deps: what the fee depends on
-function Tx_form({wallet, nav, title, build, deps=[], valid=true, sent, text,
+// form: its useForm(), when it has fields. valid: what else must hold
+function Tx_form({wallet, nav, form, title, build, valid=true, sent, text,
   busy, children})
 {
   const {sending, send} = useSend(wallet, nav);
   const [fee, setFee] = useState(()=>build().fee);
   const [bal_ok, set_bal_ok] = useState(true);
-  useEffect(()=>{ setFee(build().fee); }, deps);
+  useEffect(()=>{ setFee(build().fee); }, [form?.v]);
   return (
     <Screen title={title}>
       {children}
       <Fee_field value={fee} onChange={setFee} netconf={wallet.netconf} />
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={set_bal_ok} />
       <Send_button onClick={()=>send(()=>build(fee), sent)} sending={sending}
-        disabled={!valid||!bal_ok} text={text} busy={busy} />
+        disabled={!valid||form?.valid===false||!bal_ok} text={text}
+        busy={busy} />
     </Screen>
   );
 }
