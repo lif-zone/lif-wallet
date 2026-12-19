@@ -2273,3 +2273,9 @@ wallet.jsx Kv_info_screen: the links are the domain of the current site
 between View Transaction and Transfer Domain Name opens
 whois<ending>/?q=<name><ending> in a new tab (for dns/ keys only).
 ---
+USER:
+shorten npx lif-kernel serve to npx lif-serve.
+
+CLAUDE:
+package.json: "serve": "npx lif-serve -p 1802".
+---
