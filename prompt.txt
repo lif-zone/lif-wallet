@@ -2359,3 +2359,20 @@ wallet.jsx, in the Navigation section only:
 - checked: browser Back/Forward, header Back, reload on a screen, direct
   urls, ?mine, add wallet.
 ---
+USER:
+the send_tx() helper: one helper for the send flow that is written 7
+times; show the TXID to everyone (also on Transfer).
+
+CLAUDE:
+wallet.jsx:
+- useSend(wallet, nav) -> {sending, send}. send(build, msg): builds the
+  tx, stops on its error, broadcasts, shows msg + TXID + a link to the
+  block explorer (when the network has one), returns to the wallet.
+- used by Send, Send coin, Get Domain Name, Get Key/Val, Transfer domain,
+  Edit domain, Get domain (url). The checks before sending stay in the
+  screens. The PSBT broadcast keeps its own code (state: broadcasting).
+- fixes: Get Key/Val went on to broadcast after a build error. Transfer
+  shows the TXID to everyone. Removed: clearing the form fields and
+  setFee() after a send (the screen closes).
+- 3531 -> 3452 lines.
+---

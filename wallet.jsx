@@ -2432,7 +2432,8 @@ function Send_screen({wallet, nav}){
   const {setValid, isValid} = useFormValid();
   const [toAddress, setToAddress] = useState('');
   const [amountSat, setAmountSat] = useState(0);
-  const [sending, setSending] = useState(false);
+  const {sending, send} = useSend(wallet, nav);
+  const [broadcasting, setBroadcasting] = useState(false);
   const [fee, setFee] = useState(0);
   const [psbtHex, setPsbtHex] = useState('');
   const [psbtPhase, setPsbtPhase] = useState(null);
@@ -2457,25 +2458,9 @@ function Send_screen({wallet, nav}){
   }, [amountSat, utxos]);
   const handleSendAll = ()=>setAmountSat(Math.max(1, bal - fee));
   const handleSend = async()=>{
-    setSending(true);
-    try {
-      const {err, fee: _fee, tx} =
-        tx_send({wallet, saddr_to: toAddress, value: amountSat, fee});
-      if (err)
-        throw Error(err);
-      const txid = tx.getId();
-      await tx_broadcast(netconf, tx);
-      setFee(_fee);
-      const explorerLink = netconf.explorer_tx ? `\n${netconf.explorer_tx}${txid}` : '';
-      await modal.alert(`Transaction sent!\nTXID: ${txid}${explorerLink}`);
-      setToAddress('');
-      setAmountSat(0);
-      nav.go('wallet_info');
-    } catch(err){
-      await modal.alert(err.message);
-    } finally {
-      setSending(false);
-    }
+    await send(()=>tx_send({wallet,
+      saddr_to: toAddress, value: amountSat, fee}),
+      'Transaction sent!');
   };
   const handleCreatePsbt = ()=>{
     let r = tx_send_unsigned({wallet, saddr_to: toAddress, value: amountSat,
@@ -2543,7 +2528,7 @@ function Send_screen({wallet, nav}){
     let hex = pasteInput.trim();
     if (!hex)
       return;
-    setSending(true);
+    setBroadcasting(true);
     try {
       let txid = await psbt_finalize_broadcast(hex, netconf);
       await modal.alert('Transaction broadcast!\nTXID: '+txid);
@@ -2551,7 +2536,7 @@ function Send_screen({wallet, nav}){
     } catch(e){
       await modal.alert('Broadcast failed: '+e.message);
     } finally {
-      setSending(false);
+      setBroadcasting(false);
     }
   };
   if (psbtPhase=='show')
@@ -2587,7 +2572,7 @@ function Send_screen({wallet, nav}){
           />
           <div className="row mt8">
             <button className="btn_main" onClick={handleBroadcast}
-              disabled={sending||!pasteInput.trim()}>
+              disabled={broadcasting||!pasteInput.trim()}>
               {sending ? 'Broadcasting…' : 'Broadcast'}
             </button>
             <button onClick={()=>setPsbtPhase(null)}>Back</button>
@@ -2641,7 +2626,6 @@ function Send_screen({wallet, nav}){
 
 // Send Coin Screen (fund from single specific coin only)
 function Send_coin_screen({wallet, coin, nav}){
-  const modal = useModal();
   const {netconf, c: {changeAddrInfo}} = wallet;
   const coinWallet = useMemo(()=>{
     const coinUtxo = (wallet.c.utxos||[]).find(u=>u.tx_hash==coin.txHash && u.tx_pos==coin.voutIndex);
@@ -2654,7 +2638,7 @@ function Send_coin_screen({wallet, coin, nav}){
     return r.fee || 0;
   });
   const [amountSat, setAmountSat] = useState(()=>Math.max(1, coin.value - fee));
-  const [sending, setSending] = useState(false);
+  const {sending, send} = useSend(wallet, nav);
   const coinOk = amountSat + fee <= coin.value;
   useEffect(()=>{ setValid('bal', coinOk); }, [coinOk]);
   useEffect(()=>{
@@ -2663,25 +2647,9 @@ function Send_coin_screen({wallet, coin, nav}){
     setFee(tx_send({wallet: coinWallet, saddr_to, value}).fee || 0);
   }, [amountSat]);
   const handleSend = async()=>{
-    setSending(true);
-    try {
-      const {err, fee: _fee, tx} =
-        tx_send({wallet: coinWallet, saddr_to: toAddress, value: amountSat, fee});
-      if (err)
-        throw Error(err);
-      const txid = tx.getId();
-      await tx_broadcast(netconf, tx);
-      setFee(_fee);
-      const explorerLink = netconf.explorer_tx ? `\n${netconf.explorer_tx}${txid}` : '';
-      await modal.alert(`Transaction sent!\nTXID: ${txid}${explorerLink}`);
-      setToAddress('');
-      setAmountSat(0);
-      nav.go('wallet_info');
-    } catch(err){
-      await modal.alert(err.message);
-    } finally {
-      setSending(false);
-    }
+    await send(()=>tx_send({wallet: coinWallet,
+      saddr_to: toAddress, value: amountSat, fee}),
+      'Transaction sent!');
   };
   const symbol = netconf.symbol;
   return (
@@ -2889,7 +2857,7 @@ function Kv_add_screen({wallet, nav}){
   const {setValid, isValid} = useFormValid();
   const [name, setName] = useState('');
   const [webapp, set_webapp] = useState('');
-  const [sending, setSending] = useState(false);
+  const {sending, send} = useSend(wallet, nav);
   const [nameStatus, setNameStatus] = useState(null);
   const [webappStatus, set_webappStatus] = useState(null);
   const kv_key = ()=>'dns/'+name.trim();
@@ -2910,23 +2878,8 @@ function Kv_add_screen({wallet, nav}){
       return await modal.alert('Webapp is required');
     if (!webapp_valid(webapp))
       return await modal.alert('Invalid website source');
-    setSending(true);
-    try {
-      const {fee: _fee, tx, err} = kv_tx_add({wallet, key: kv_key(),
-        val: kv_val(), fee});
-      if (err)
-        throw Error(err);
-      await tx_broadcast(netconf, tx);
-      setFee(_fee);
-      await modal.alert(`Domain registration sent!\nTXID: ${tx.getId()}`);
-      setName('');
-      set_webapp('');
-      nav.go('wallet_info');
-    } catch(err){
-      await modal.alert(err.message);
-    } finally {
-      setSending(false);
-    }
+    await send(()=>kv_tx_add({wallet, key: kv_key(), val: kv_val(), fee}),
+      'Domain registration sent!');
   };
   return (
     <div className="form">
@@ -2957,7 +2910,7 @@ function Kv_add_raw_screen({wallet, nav}){
   const {setValid, isValid} = useFormValid();
   const [kv_key, set_kv_key] = useState('');
   const [kv_val, set_kv_val] = useState('');
-  const [sending, setSending] = useState(false);
+  const {sending, send} = useSend(wallet, nav);
   const [nameStatus, setNameStatus] = useState(null);
   const [valError, setValError] = useState(false);
   const [fee, setFee] = useState(0);
@@ -2989,22 +2942,9 @@ function Kv_add_raw_screen({wallet, nav}){
       return await modal.alert('Key is required');
     if (!kv_val.trim())
       return await modal.alert('Value is required');
-    setSending(true);
-    try {
-      const {fee: _fee, tx, err} = kv_tx_add({wallet, key: kv_key.trim(), val: kv_val.trim(), fee});
-      if (err)
-        await modal.alert(err);
-      await tx_broadcast(netconf, tx);
-      setFee(_fee);
-      await modal.alert(`Key/value sent!\nTXID: ${tx.getId()}`);
-      set_kv_key('');
-      set_kv_val('');
-      nav.go('wallet_info');
-    } catch(err){
-      await modal.alert(err.message);
-    } finally {
-      setSending(false);
-    }
+    await send(()=>kv_tx_add({wallet,
+      key: kv_key.trim(), val: kv_val.trim(), fee}),
+      'Key/value sent!');
   };
   return (
     <div className="form">
@@ -3049,11 +2989,10 @@ function Kv_add_raw_screen({wallet, nav}){
 
 // KV Name Transfer Screen
 function Kv_send_screen({wallet, kv_d, nav}){
-  const modal = useModal();
   const {netconf, network} = wallet;
   const {setValid, isValid} = useFormValid();
   const [toAddress, setToAddress] = useState('');
-  const [sending, setSending] = useState(false);
+  const {sending, send} = useSend(wallet, nav);
   const [fee, setFee] = useState(()=>{
     const saddr_to = wallet.c.changeAddrInfo.address;
     return kv_tx_send({wallet, kv_d, saddr_to}).fee;
@@ -3063,24 +3002,8 @@ function Kv_send_screen({wallet, kv_d, nav}){
   useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
 
   const handleTransfer = async()=>{
-    setSending(true);
-    try {
-      const {fee: _fee, tx, err} = kv_tx_send({wallet, kv_d, saddr_to: toAddress.trim(), fee});
-      if (err)
-        return await modal.alert(err);
-      const txid = tx.getId();
-      await tx_broadcast(netconf, tx);
-      setFee(_fee);
-      if (settings.ls.devtools)
-        await modal.alert(<>Name transferred!<br/>TXID: {txid}{netconf.explorer_tx && <><br/><a href={netconf.explorer_tx+txid} target="_blank" rel="noopener noreferrer">View in block explorer</a></>}</>);
-      else
-        await modal.alert('Name transferred!');
-      nav.go('wallet_info');
-    } catch(err){
-      await modal.alert(err.message);
-    } finally {
-      setSending(false);
-    }
+    await send(()=>kv_tx_send({wallet, kv_d, saddr_to: toAddress.trim(), fee}),
+      'Name transferred!');
   };
 
   return (
@@ -3101,10 +3024,9 @@ function Kv_send_screen({wallet, kv_d, nav}){
 
 // KV Name Edit Screen
 function Kv_edit_screen({wallet, kv_d, nav}){
-  const modal = useModal();
   const {netconf} = wallet;
   const {setValid, isValid} = useFormValid();
-  const [sending, setSending] = useState(false);
+  const {sending, send} = useSend(wallet, nav);
   const [fee, setFee] = useState(()=>{
     return kv_tx_edit({wallet, kv_d}).fee;
   });
@@ -3113,22 +3035,8 @@ function Kv_edit_screen({wallet, kv_d, nav}){
   useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
 
   const handleSave = async()=>{
-    setSending(true);
-    try {
-      const {fee: _fee, tx, err} = kv_tx_edit({wallet, kv_d, fee});
-      if (err)
-        return await modal.alert(err);
-      const txid = tx.getId();
-      await tx_broadcast(netconf, tx);
-      setFee(_fee);
-      const explorerLink = netconf.explorer_tx ? `\n${netconf.explorer_tx}${txid}` : '';
-      await modal.alert(`Name updated!\nTXID: ${txid}${explorerLink}`);
-      nav.go('wallet_info');
-    } catch(err){
-      await modal.alert(err.message);
-    } finally {
-      setSending(false);
-    }
+    await send(()=>kv_tx_edit({wallet, kv_d, fee}),
+      'Name updated!');
   };
 
   return (
@@ -3168,7 +3076,7 @@ function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
   const {setValid, isValid} = useFormValid();
   const [name, setName] = useState(sub_dns(domain).toLowerCase());
   const [webapp, set_webapp] = useState(_webapp);
-  const [sending, setSending] = useState(false);
+  const {sending, send} = useSend(wallet, nav);
   const [nameStatus, setNameStatus] = useState(null);
   const [webappStatus, set_webappStatus] = useState(null);
   const kv_key = ()=>'dns/'+name.trim();
@@ -3190,23 +3098,8 @@ function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
       return await modal.alert('Webapp is required');
     if (!webapp_valid(webapp))
       return await modal.alert('Invalid website source');
-    setSending(true);
-    try {
-      const {fee: _fee, tx, err} = kv_tx_add({wallet, key: kv_key(),
-        val: kv_val(), fee});
-      if (err)
-        throw Error(err);
-      await tx_broadcast(netconf, tx);
-      setFee(_fee);
-      await modal.alert(`Domain registration sent!\nTXID: ${tx.getId()}`);
-      setName('');
-      set_webapp('');
-      nav.go('wallet_info');
-    } catch(err){
-      await modal.alert(err.message);
-    } finally {
-      setSending(false);
-    }
+    await send(()=>kv_tx_add({wallet, key: kv_key(), val: kv_val(), fee}),
+      'Domain registration sent!');
   };
   return (
     <div className="form">
@@ -3492,6 +3385,34 @@ function Devtools_screen(){
       )}
     </div>
   );
+}
+
+// Send
+// sends a transaction: builds it, broadcasts it, shows its txid, and
+// returns to the wallet
+function useSend(wallet, nav){
+  const modal = useModal();
+  const [sending, setSending] = useState(false);
+  const {explorer_tx} = wallet.netconf;
+  const send = async(build, msg)=>{
+    setSending(true);
+    try {
+      const {err, tx} = build();
+      if (err)
+        throw Error(err);
+      const txid = tx.getId();
+      await tx_broadcast(wallet.netconf, tx);
+      await modal.alert(<>{msg}<br/>TXID: {txid}{explorer_tx && <><br/>
+        <a href={explorer_tx+txid} target="_blank"
+          rel="noopener noreferrer">View in block explorer</a></>}</>);
+      nav.go('wallet_info');
+    } catch(err){
+      await modal.alert(err.message);
+    } finally {
+      setSending(false);
+    }
+  };
+  return {sending, send};
 }
 
 // Screens
