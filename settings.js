@@ -6,7 +6,7 @@ import {BIP32Factory} from 'bip32';
 const bip32 = BIP32Factory(ecc);
 import {ECPairFactory} from 'ecpair';
 const ecpair = ECPairFactory(ecc);
-import {T, OE, OV, OA, lif_url_tr} from 'lif-kernel/util';
+import {T, OE, OV, OA} from 'lif-kernel/util';
 import {db_get, db_put, cache_ver} from './db_util.js';
 
 const sha256 = bitcoin.crypto.sha256;
@@ -57,7 +57,7 @@ export const netconf_def = {
     electrum: 'lif:net/lifcoin/electrum',
     //electrum: '/.lif.net/electrum',
     //electrum: '/.lif.net/electrum-proxy',
-    explorer_tx: lif_url_tr('http://explorer.lif/tx/'),
+    explorer_tx: 'https://explorer.pub.site/tx/',
     coin_type: 1842,
     fee_def: 5000000, // 1MB = 50LIF
     lif_kv: true,
@@ -71,7 +71,7 @@ export const netconf_def = {
     network: networks_liftest,
     electrum: 'lif:net/lifcoin_test/electrum',
     //electrum: '/.lif.net/electrum_test',
-    explorer_tx: lif_url_tr('https://explorer.lif/tx/'),
+    explorer_tx: 'https://explorer.pub.site/tx/',
     coin_type: 1,
     fee_def: 5000000, // 1MB = 50LIF
     lif_kv: true,
