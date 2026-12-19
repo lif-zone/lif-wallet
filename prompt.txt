@@ -2285,3 +2285,19 @@ remove the -p from the serve scripts (serve default port is now 3000).
 CLAUDE:
 package.json: "serve": "npx lif-serve".
 ---
+USER:
+css part 1: separate the styles of wallet.jsx to a file, to make wallet.jsx
+simpler (no visible change).
+
+CLAUDE:
+- style.css: rewritten (it was not loaded, and held leftovers). Classes by
+  meaning (card, form, field, code_box, modal_*, overlay, progress...),
+  layout/spacing/text classes (row, center, mt8, fs13, mono...), colors
+  (muted, err, warn...) with --muted --err --warn variables.
+- main.tsx: imports style.css with {type: 'css'} into adoptedStyleSheets.
+- wallet.jsx: 320 static style={{...}} became className; cardStyle,
+  newCardStyle and mono constants removed. 17 styles that depend on a
+  value stay inline. 3677 -> 3564 lines.
+- checked: 12 screens, every element's box and computed style identical
+  before and after.
+---

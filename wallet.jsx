@@ -62,19 +62,15 @@ function Modal_provider({children}){
       {children}
       {modal && (
         <div onClick={close}
-          style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-            zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+          className="modal_back">
           <div onClick={e=>e.stopPropagation()}
-            style={{background: '#fff', borderRadius: 8, padding: 24, maxWidth: 420,
-              width: '90%', position: 'relative', boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
-              border: '3px solid #ccc'}}>
+            className="modal_box">
             <button onClick={close}
-              style={{position: 'absolute', top: 8, right: 10, background: 'none',
-                border: 'none', fontSize: 18, cursor: 'pointer', lineHeight: 1}}>
+              className="modal_close">
               ✕
             </button>
-            <div style={{whiteSpace: 'pre-wrap', marginTop: 4, marginRight: 16}}>{modal.msg}</div>
-            <button onClick={close} style={{marginTop: 16}}>OK</button>
+            <div className="modal_msg">{modal.msg}</div>
+            <button onClick={close} className="mt16">OK</button>
           </div>
         </div>
       )}
@@ -82,26 +78,6 @@ function Modal_provider({children}){
   );
 }
 function useModal(){ return useContext(Modal_context); }
-
-// Styles
-const cardStyle = {
-  border: '1px solid #ccc',
-  borderRadius: 8,
-  padding: 16,
-  width: 220,
-  cursor: 'pointer',
-  background: '#f9f9f9',
-  boxSizing: 'border-box',
-};
-
-const newCardStyle = {
-  ...cardStyle,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  background: '#eee',
-  color: '#666',
-};
 
 // Ensure at least one LIF wallet exists
 function ensure_lif_wallet(){
@@ -389,30 +365,30 @@ function BrightWallet(){
   };
   return (
     <Mining_ctx.Provider value={mining}>
-    <div style={{fontFamily: 'sans-serif', maxWidth: 960, margin: '0 auto', padding: 16}}>
-      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+    <div className="app">
+      <div className="header">
+        <div className="flex center gap12">
           {screen!='home' &&
             <button onClick={goBack}>← Back</button>
           }
-          <h1 style={{cursor: 'pointer', fontSize: 24, margin: 0, display: 'flex', alignItems: 'center', gap: 8}} onClick={goHome}>
+          <h1 className="title" onClick={goHome}>
             {wallet
               ? <Coin_icon netconf={wallet.netconf} size={32} />
-              : <img src={import.meta.resolve('./bright.ico')} style={{width: 32, height: 32}} />}
+              : <img src={import.meta.resolve('./bright.ico')} className="icon32" />}
             {wallet ? wallet.ls.name : 'LIF Wallet'}
           </h1>
         </div>
-        <div style={{display: 'flex', gap: 8}}>
+        <div className="row">
           {screen=='home' && <>
             <button onClick={()=>{
               for (let w of OV(wallets))
                 w._refresh = true;
               setHomeRefreshTick(t=>t+1);
-            }} title="Refresh" style={{fontSize: 16}}>↻</button>
+            }} title="Refresh" className="fs16">↻</button>
             <button onClick={()=>setScreen('settings')} title="Settings">⚙</button>
           </>}
           {screen=='wallet_info' && <>
-            <button onClick={()=>setRefreshTick(t=>t+1)} disabled={walletLoading} title="Refresh" style={{fontSize: 16}}>
+            <button onClick={()=>setRefreshTick(t=>t+1)} disabled={walletLoading} title="Refresh" className="fs16">
               {walletLoading ? '⏳' : '↻'}
             </button>
             <button onClick={()=>setScreen('wallet_settings')} title="Settings">⚙</button>
@@ -587,7 +563,7 @@ function BrightWallet(){
 function Home_screen({wallets, onSelect, onAddNew, onMine, onMinePool}){
   return (
     <div>
-      <div style={{display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 16}}>
+      <div className="flex wrap gap16 mt16">
         {OV(wallets).map(wallet=>(
           <Wallet_card
             key={wallet.ls.id}
@@ -597,10 +573,10 @@ function Home_screen({wallets, onSelect, onAddNew, onMine, onMinePool}){
             onMinePool={()=>onMinePool(wallet.ls.id)}
           />
         ))}
-        <div style={newCardStyle} onClick={onAddNew}>
-          <div style={{textAlign: 'center'}}>
-            <div style={{fontSize: 36, lineHeight: 1}}>+</div>
-            <div style={{fontSize: 13, marginTop: 4}}>New Wallet</div>
+        <div className="card card_new" onClick={onAddNew}>
+          <div className="text_center">
+            <div className="fs36 lh1">+</div>
+            <div className="mt4 fs13">New Wallet</div>
           </div>
         </div>
       </div>
@@ -619,7 +595,7 @@ const coin_icons = {
 function Coin_icon({netconf, size=20}){
   let src = /BTC$/.test(netconf.symbol) ? coin_icons.btc : coin_icons.lif;
   return <img src={src} alt={netconf.symbol}
-    style={{width: size, height: size, flexShrink: 0}} />;
+    className="noshrink" style={{width: size, height: size}} />;
 }
 
 function Wallet_card({wallet, onClick, onMine, onMinePool}){
@@ -652,7 +628,7 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
 
   if (!is_valid){
     return (
-      <div style={{...cardStyle, color: 'red'}} onClick={onClick}>
+      <div className="card red" onClick={onClick}>
         <p>Invalid wallet</p>
       </div>
     );
@@ -662,29 +638,27 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
   const label = wallet.ls.name;
   const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
   return (
-    <div style={cardStyle} onClick={onClick}>
-      <div style={{fontWeight: 'bold', fontSize: 15, display: 'flex',
-        alignItems: 'center', gap: 6}}>
+    <div className="card" onClick={onClick}>
+      <div className="flex center gap6 fs15 bold">
         <Coin_icon netconf={netconf} />
         <span>
           {label}
-          {is_watch && <span style={{fontSize: 11, color: '#888',
-            marginLeft: 6}}>watch-only</span>}
+          {is_watch && <span className="ml6 fs11 dim">watch-only</span>}
         </span>
       </div>
-      <div style={{marginTop: 10}}>
+      <div className="mt10">
         {connErr ? (
-          <span style={{color: '#c00', fontSize: 12}}>Connection error</span>
+          <span className="fs12 err">Connection error</span>
         ) : (
           <>
-            <div style={{fontWeight: 'bold'}}>
+            <div className="bold">
               <Amount sat={balance} symbol={symbol} signed />
             </div>
-            <div style={{fontSize: 12, color: '#666'}}>
+            <div className="fs12 muted">
               {txCount ? ''+txCount+' TXs' : 'No transactions'}
             </div>
             {keysOwned > 0 && (
-              <div style={{fontSize: 12, color: '#666'}}>
+              <div className="fs12 muted">
                 {keysOwned} {keysOwned===1?'Name':'Names'}
               </div>
             )}
@@ -692,7 +666,7 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
         )}
       </div>
       {!is_watch && (
-        <div style={{marginTop: 6, display: 'flex', gap: 8}} onClick={e=>e.stopPropagation()}>
+        <div className="row mt6" onClick={e=>e.stopPropagation()}>
           <Mine_on wallet={wallet} onMine={onMine} />
           <Mine_pool_on wallet={wallet} onMinePool={onMinePool} />
         </div>
@@ -853,14 +827,14 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
       mnemonic: cleaned, passphrase: pp, derivPath: dp});
   };
   return (
-    <div style={{maxWidth: 480}}>
-      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-        <h2 style={{margin: 0}}>Add Wallet</h2>
-        <div style={{display: 'flex', gap: 8}}>
+    <div className="maxw480">
+      <div className="flex center between">
+        <h2 className="m0">Add Wallet</h2>
+        <div className="row">
           <button onClick={startScan}
-            style={{display: 'flex', alignItems: 'center', gap: 4}}>
+            className="flex center gap4">
             <img src={import.meta.resolve('./qrcode.svg')}
-              style={{width: 16, height: 16}} />
+              className="icon16" />
             Import from QR Code
           </button>
           {!showAdvanced && !xprivKey &&
@@ -868,20 +842,20 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
           }
         </div>
       </div>
-      <div style={{marginTop: 12}}>
+      <div className="mt12">
         <label>Name:</label>
         <input
           value={name}
           onChange={e=>setName(e.target.value)}
           placeholder="My Wallet"
-          style={{display: 'block', width: '100%', marginTop: 4, boxSizing: 'border-box'}}
+          className="field mt4"
         />
       </div>
-      <div style={{marginTop: 12}}>
+      <div className="mt12">
         <label>Coin:</label>
-        <div style={{marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4}}>
+        <div className="flex col gap4 mt4">
           {OE(netconfs).filter(([key])=>(settings.ls.devtools&&settings.ls.show_testnet)||!netconfs[key].test).map(([key, netconf])=>(
-            <label key={key} style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer'}}>
+            <label key={key} className="row center pointer">
               <input
                 type="radio"
                 name="network"
@@ -896,18 +870,18 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
         </div>
       </div>
       {!xprivKey && <>
-        <div style={{marginTop: 12}}>
+        <div className="mt12">
           <label>Wallet secret 12 words - WRITE THIS DOWN ON PAPER:</label>
           <textarea
             rows={4}
             placeholder={'Enter the 12 or 24 secret words of your wallet\nor enter '+pub_prefix+'... or '+addr_prefix+' for watch-only'}
             value={mnemonicInput}
             onChange={e=>setMnemonicInput(e.target.value)}
-            style={{display: 'block', width: '100%', marginTop: 6, boxSizing: 'border-box'}}
+            className="field mt6"
           />
         </div>
-        <div style={{marginTop: 12}}>
-          <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer'}}>
+        <div className="mt12">
+          <label className="row center pointer">
             <input
               type="checkbox"
               checked={usePassphrase}
@@ -921,52 +895,45 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
               placeholder="Passphrase"
               value={passphrase}
               onChange={e=>setPassphrase(e.target.value)}
-              style={{display: 'block', width: '100%', marginTop: 6, boxSizing: 'border-box'}}
+              className="field mt6"
             />
           )}
         </div>
         {showAdvanced && (
-          <div style={{marginTop: 12}}>
+          <div className="mt12">
             <label>Derivation path:</label>
             <input
               value={derivPath}
               onChange={e=>setDerivPath(e.target.value)}
-              style={{display: 'block', width: '100%', marginTop: 4, fontFamily: 'monospace',
-                fontSize: 13, boxSizing: 'border-box'}}
+              className="field mt4 fs13 mono"
             />
           </div>
         )}
       </>}
       {xprivKey && (
-        <div style={{marginTop: 12}}>
+        <div className="mt12">
           <label>Extended private key (imported from QR):</label>
-          <div style={{marginTop: 6, fontFamily: 'monospace', fontSize: 12,
-            wordBreak: 'break-all', padding: 8, background: '#f5f5f5',
-            borderRadius: 4, border: '1px solid #ddd'}}>
+          <div className="hash_box mt6 fs12 mono break_all">
             {xprivKey}
           </div>
           <button onClick={()=>{ setXprivKey(''); setMnemonicInput(bip39.generateMnemonic()); }}
-            style={{marginTop: 6, fontSize: 12}}>
+            className="mt6 fs12">
             Clear and use mnemonic instead
           </button>
         </div>
       )}
       {scanning && (
-        <div style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
-          zIndex: 1000, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center', gap: 16}}>
+        <div className="overlay">
           <video ref={videoRef} autoPlay playsInline
-            style={{width: 300, height: 300, objectFit: 'cover', borderRadius: 8,
-              border: '2px solid white'}} />
+            className="scan_video" />
           <button onClick={stopScan}
-            style={{color: 'white', background: 'transparent',
-              border: '1px solid white', padding: '6px 20px'}}>
+            className="btn_overlay">
             Cancel
           </button>
         </div>
       )}
-      {error && <p style={{color: 'red', marginTop: 8}}>{error}</p>}
-      <div style={{marginTop: 16, display: 'flex', gap: 8}}>
+      {error && <p className="mt8 red">{error}</p>}
+      <div className="row mt16">
         <button onClick={handleAdd}>Add Wallet</button>
         <button onClick={onCancel}>Cancel</button>
       </div>
@@ -978,10 +945,9 @@ const kv_color = kstatus=>kstatus=='confirmed'?'green':kstatus=='receiving'?'#f9
 
 function Kv_line({kv_key, kv_val, color, fontSize=13, mt=0}){
   return (
-    <div style={{display: 'flex', gap: 8, marginTop: mt}}>
-      <span style={{fontFamily: 'monospace', fontSize, flexShrink: 0, color}}>{kv_key}</span>
-      <span style={{fontSize, color: '#666', overflow: 'hidden', textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap', flex: 1, minWidth: 0, textAlign: 'right'}}>
+    <div className="row" style={{marginTop: mt}}>
+      <span className="noshrink mono" style={{fontSize, color}}>{kv_key}</span>
+      <span className="kv_val muted" style={{fontSize}}>
         {kv_val}
       </span>
     </div>
@@ -1055,21 +1021,21 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
   return (
     <div>
       {!is_watch && (
-        <div style={{display: 'flex', gap: 8}}>
+        <div className="row">
           <Mine_on wallet={wallet} onMine={onMine} />
           <Mine_pool_on wallet={wallet} onMinePool={onMinePool} />
         </div>
       )}
       {connErr && (
-        <p style={{color: '#c00', marginTop: 8}}>
+        <p className="mt8 err">
           Failed to connect to Electrum server ({netconf.electrum})
         </p>
       )}
-      <div style={{marginTop: 6}}>
+      <div className="mt6">
         <strong>Balance:</strong>{' '}
         <Amount sat={balance} symbol={symbol} signed />
       </div>
-      <div style={{display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap', alignItems: 'center'}}>
+      <div className="row wrap center mt14">
         <button onClick={onReceive}>Receive</button>
         {!is_watch && <button onClick={onSend}>Send</button>}
         {wallet.ls.type=='zpub' && <button onClick={onSend}>Send (PSBT)</button>}
@@ -1094,14 +1060,14 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
           }}>Mine block</button>
         )}
       </div>
-      <div style={{marginTop: 16}}>
+      <div className="mt16">
         {!!ownedKeys.length && (<>
           <h3>Domain Names</h3>
-          <ul style={{marginTop: 8, paddingLeft: 0, listStyle: 'none'}}>
+          <ul className="list_plain mt8">
             {ownedKeys.map((k, i)=>(
               <li key={i}
                 onClick={()=>onSelectKey({...k, _tx: transactions.find(t=>t.tx_hash==k.tx), _walletAddrs: new Set(allAddrs.map(a=>a.address))})}
-                style={{marginTop: 4, cursor: 'pointer', padding: '4px 0', borderBottom: '1px solid #eee'}}
+                className="tx_row mt4"
               >
                 <Kv_line kv_key={k.key} kv_val={json(k.val)} color={kv_color(k._kstatus)} />
               </li>
@@ -1109,7 +1075,7 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
           </ul>
         </>)}
         <h3>Transactions{updating
-          ? <span style={{color: '#aaa', fontSize: 12, fontWeight: 'normal'}}> updating…</span>
+          ? <span className="fs12 normal faint"> updating…</span>
           : ''}</h3>
         {!transactions.length ? (
           <div>
@@ -1119,7 +1085,7 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
             }
           </div>
         ) : (
-          <ul style={{marginTop: 8, paddingLeft: 0, listStyle: 'none'}}>
+          <ul className="list_plain mt8">
             {transactions_sorted(transactions).map((tx, i)=>{
               const addrSet = new Set(allAddrs.map(a=>a.address));
               const kvReceived = netconf.lif_kv
@@ -1134,14 +1100,13 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
               return (
                 <li key={i}
                   onClick={()=>onSelectTx({tx, netconf, walletAddrs: addrSet})}
-                  style={{fontSize: 13, marginTop: 4, cursor: 'pointer', padding: '4px 0',
-                    borderBottom: '1px solid #eee'}}
+                  className="tx_row mt4 fs13"
                 >
-                  <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                  <div className="flex between">
                     <span>
                       {tx.timestamp
                         ? new Date(tx.timestamp*1000).toLocaleString()
-                        : <span style={{color: '#f90'}}>unconfirmed</span>
+                        : <span className="warn">unconfirmed</span>
                       }
                     </span>
                     <Amount sat={tx.amount} symbol={symbol} signed />
@@ -1169,23 +1134,21 @@ function Wallet_delete({onDelete, onCancel}){
   const [input, setInput] = useState('');
   const confirmed = input.trim().toLowerCase()=='yes delete';
   return (
-    <div style={{marginTop: 16, border: '1px solid #c00', borderRadius: 6, padding: 12}}>
-      <div style={{marginBottom: 8}}>Are you sure you want to delete this wallet?
+    <div className="box_err mt16">
+      <div className="mb8">Are you sure you want to delete this wallet?
         Write <strong>yes delete</strong> to confirm:</div>
       <input
         value={input}
         onChange={e=>setInput(e.target.value)}
         placeholder="yes delete"
-        style={{display: 'block', width: '100%', boxSizing: 'border-box'}}
+        className="field"
         autoFocus
       />
-      <div style={{display: 'flex', gap: 8, marginTop: 8}}>
+      <div className="row mt8">
         <button
           onClick={onDelete}
           disabled={!confirmed}
-          style={confirmed
-            ? {color: '#c00', border: '1px solid #c00', background: 'transparent'}
-            : {color: '#aaa', border: '1px solid #aaa', background: 'transparent', cursor: 'default'}}
+          className={confirmed ? 'btn_danger' : 'btn_danger_off'}
         >Delete</button>
         <button onClick={onCancel}>Cancel</button>
       </div>
@@ -1211,26 +1174,17 @@ function Xpub_export({xpub}){
     })();
   }, [xpub]);
   return (
-    <div style={{marginTop: 12}}>
+    <div className="mt12">
       <div
         onClick={handleCopy}
-        style={{
-          fontFamily: 'monospace',
-          background: '#f4f4f4',
-          border: '1px solid #ccc',
-          borderRadius: 4,
-          padding: 12,
-          wordBreak: 'break-all',
-          fontSize: 12,
-          cursor: 'pointer',
-        }}
+        className="code_box p12 fs12"
       >
         {xpub}
       </div>
       {copied && (
-        <div style={{marginTop: 8, color: 'green', fontSize: 13}}>Copied to clipboard</div>
+        <div className="mt8 fs13 green">Copied to clipboard</div>
       )}
-      {xpub && <canvas ref={canvasRef} style={{display: 'block', marginTop: 12}} />}
+      {xpub && <canvas ref={canvasRef} className="block mt12" />}
     </div>
   );
 }
@@ -1275,8 +1229,8 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
   }, [wallet.ls.mnemonic, wallet.ls.passphrase, derivPath,
     wallet.ls.type, wallet.ls.zpub, wallet.ls.xpriv]);
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
-      <h3 style={{margin: 0}}>Wallet Settings</h3>
+    <div className="form">
+      <h3 className="m0">Wallet Settings</h3>
       {showDelete && (
         <Wallet_delete onDelete={onDelete} onCancel={()=>setShowDelete(false)} />
       )}
@@ -1291,50 +1245,48 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
           force
         />
       )}
-      <div style={{marginTop: 12}}>
-        <label style={{color: '#666'}}>Name</label>
+      <div className="mt12">
+        <label className="muted">Name</label>
         <input
           value={name}
           onChange={e=>setName(e.target.value)}
           onBlur={()=>onUpdate({name: name.trim()})}
-          style={{display: 'block', width: '100%', marginTop: 4, boxSizing: 'border-box'}}
+          className="field mt4"
         />
       </div>
-      <table style={{marginTop: 12, borderCollapse: 'collapse', width: '100%'}}>
+      <table className="w100 table mt12">
         <tbody>
           <tr>
-            <td style={{padding: '5px 12px 5px 0', color: '#666', whiteSpace: 'nowrap'}}>Type</td>
-            <td style={{padding: '5px 0'}}>{
+            <td className="info_key">Type</td>
+            <td className="info_val">{
               wallet.ls.type=='watch' ? 'Watch-only (Addresses)'
               : wallet.ls.type=='zpub' ? 'Watch-only (XPUB)'
               : 'HD Wallet'
             }</td>
           </tr>
           <tr>
-            <td style={{padding: '5px 12px 5px 0', color: '#666', whiteSpace: 'nowrap'}}>Network</td>
-            <td style={{padding: '5px 0'}}>{netconf.name}</td>
+            <td className="info_key">Network</td>
+            <td className="info_val">{netconf.name}</td>
           </tr>
           {!is_watch && <>
             <tr>
-              <td style={{padding: '5px 12px 5px 0', color: '#666', whiteSpace: 'nowrap'}}>Derivation path</td>
-              <td style={{padding: '5px 0', fontFamily: 'monospace', fontSize: 13}}>{derivPath}</td>
+              <td className="info_key">Derivation path</td>
+              <td className="info_val fs13 mono">{derivPath}</td>
             </tr>
             <tr>
-              <td style={{padding: '5px 12px 5px 0', color: '#666', whiteSpace: 'nowrap'}}>Passphrase</td>
-              <td style={{padding: '5px 0'}}>{hasPassphrase ? 'Yes' : 'No'}</td>
+              <td className="info_key">Passphrase</td>
+              <td className="info_val">{hasPassphrase ? 'Yes' : 'No'}</td>
             </tr>
           </>}
           {wallet.ls.type=='watch' && (
             <tr>
-              <td style={{padding: '5px 12px 5px 0', color: '#666', whiteSpace: 'nowrap'}}>Addresses</td>
-              <td style={{padding: '5px 0', fontFamily: 'monospace', fontSize: 11,
-                wordBreak: 'break-all'}}>{(wallet.ls.addresses||[]).join(', ')}</td>
+              <td className="info_key">Addresses</td>
+              <td className="info_val fs11 mono break_all">{(wallet.ls.addresses||[]).join(', ')}</td>
             </tr>
           )}
         </tbody>
       </table>
-      <div style={{marginTop: 16, display: 'flex', flexDirection: 'column',
-        alignItems: 'flex-start', gap: 8}}>
+      <div className="row col start mt16">
         <button onClick={toggle_advanced}>
           Advanced: {advanced ? 'On' : 'Off'}
         </button>
@@ -1352,7 +1304,7 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
         }
         <button
           onClick={()=>setShowDelete(true)}
-          style={{color: '#c00', border: '1px solid #c00', background: 'transparent'}}
+          className="btn_danger"
         >Delete Wallet</button>
       </div>
     </div>
@@ -1377,31 +1329,21 @@ function Receive_screen({address, symbol, netconf}){
     })();
   }, [address]);
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
+    <div className="form">
       <h3>Receive {symbol}</h3>
-      <p style={{color: '#666', fontSize: 13, marginTop: 4}}>
+      <p className="mt4 fs13 muted">
         Fresh address — a new one will appear after it receives funds.
       </p>
       <div
         onClick={handleCopy}
-        style={{
-          fontFamily: 'monospace',
-          background: '#f4f4f4',
-          border: '1px solid #ccc',
-          borderRadius: 4,
-          padding: 12,
-          marginTop: 8,
-          wordBreak: 'break-all',
-          fontSize: 14,
-          cursor: 'pointer',
-        }}
+        className="code_box mt8 p12 fs14"
       >
         {address}
       </div>
       {copied && (
-        <div style={{marginTop: 8, color: 'green', fontSize: 13}}>Copied to clipboard</div>
+        <div className="mt8 fs13 green">Copied to clipboard</div>
       )}
-      {address && <canvas ref={canvasRef} style={{display: 'block', marginTop: 12}} />}
+      {address && <canvas ref={canvasRef} className="block mt12" />}
     </div>
   );
 }
@@ -1456,11 +1398,10 @@ function Sign_message_screen({wallet}){
     await esleep(2000);
     setCopied(false);
   };
-  const mono = {fontFamily: 'monospace', fontSize: 13};
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
-      <h3 style={{margin: 0}}>Sign / Verify Message</h3>
-      <div style={{display: 'flex', gap: 8, marginTop: 12}}>
+    <div className="form">
+      <h3 className="m0">Sign / Verify Message</h3>
+      <div className="row mt12">
         <button onClick={()=>{ setMode('sign'); setResult(null); }}
           style={{fontWeight: mode=='sign' ? 'bold' : 'normal'}}>
           Sign
@@ -1471,33 +1412,29 @@ function Sign_message_screen({wallet}){
         </button>
       </div>
       {mode=='sign' && (
-        <div style={{marginTop: 12}}>
+        <div className="mt12">
           <label>Address:</label>
           <input value={signAddr}
             onChange={e=>setSignAddr(e.target.value)}
             placeholder={netconf.network.bech32+'1...'}
-            style={{display: 'block', width: '100%', marginTop: 4,
-              boxSizing: 'border-box', ...mono}}
+            className="field mt4 fs13 mono"
           />
-          <label style={{display: 'block', marginTop: 12}}>Message:</label>
+          <label className="block mt12">Message:</label>
           <textarea rows={4} value={message}
             onChange={e=>setMessage(e.target.value)}
             placeholder="Enter message to sign"
-            style={{display: 'block', width: '100%', marginTop: 4,
-              boxSizing: 'border-box'}}
+            className="field mt4"
           />
-          <button onClick={handleSign} style={{marginTop: 8}}>Sign</button>
+          <button onClick={handleSign} className="mt8">Sign</button>
           {signature && (
-            <div style={{marginTop: 12}}>
+            <div className="mt12">
               <label>Signature:</label>
               <div onClick={()=>handleCopy(signature)}
-                style={{marginTop: 4, padding: 8, background: '#f4f4f4',
-                  border: '1px solid #ccc', borderRadius: 4, wordBreak: 'break-all',
-                  cursor: 'pointer', ...mono}}>
+                className="code_box mt4 p8 fs13">
                 {signature}
               </div>
               {copied &&
-                <div style={{marginTop: 4, color: 'green', fontSize: 13}}>
+                <div className="mt4 fs13 green">
                   Copied to clipboard
                 </div>
               }
@@ -1506,34 +1443,30 @@ function Sign_message_screen({wallet}){
         </div>
       )}
       {mode=='verify' && (
-        <div style={{marginTop: 12}}>
+        <div className="mt12">
           <label>Address:</label>
           <input value={verifyAddr}
             onChange={e=>setVerifyAddr(e.target.value)}
             placeholder={netconf.network.bech32+'1...'}
-            style={{display: 'block', width: '100%', marginTop: 4,
-              boxSizing: 'border-box', ...mono}}
+            className="field mt4 fs13 mono"
           />
-          <label style={{display: 'block', marginTop: 12}}>Message:</label>
+          <label className="block mt12">Message:</label>
           <textarea rows={4} value={verifyMsg}
             onChange={e=>setVerifyMsg(e.target.value)}
             placeholder="Enter the original message"
-            style={{display: 'block', width: '100%', marginTop: 4,
-              boxSizing: 'border-box'}}
+            className="field mt4"
           />
-          <label style={{display: 'block', marginTop: 12}}>Signature:</label>
+          <label className="block mt12">Signature:</label>
           <textarea rows={3} value={verifySig}
             onChange={e=>setVerifySig(e.target.value)}
             placeholder="Paste base64 signature"
-            style={{display: 'block', width: '100%', marginTop: 4,
-              boxSizing: 'border-box', ...mono}}
+            className="field mt4 fs13 mono"
           />
-          <button onClick={handleVerify} style={{marginTop: 8}}>Verify</button>
+          <button onClick={handleVerify} className="mt8">Verify</button>
         </div>
       )}
       {result && (
-        <p style={{marginTop: 8,
-          color: result.ok ? 'green' : 'red'}}>{result.msg}</p>
+        <p className="mt8" style={{color: result.ok ? 'green' : 'red'}}>{result.msg}</p>
       )}
     </div>
   );
@@ -1621,63 +1554,54 @@ function Sign_psbt_screen({wallet}){
   };
   if (phase=='show')
     return (
-      <div style={{marginTop: 16, maxWidth: 480}}>
+      <div className="form">
         <h3>Signed PSBT</h3>
-        <p style={{fontSize: 13, color: '#666'}}>
+        <p className="fs13 muted">
           Scan this QR with the watch-only wallet to broadcast.
         </p>
-        <canvas ref={qrCanvasRef} style={{display: 'block', marginTop: 8}} />
+        <canvas ref={qrCanvasRef} className="block mt8" />
         <div onClick={handleCopySigned}
-          style={{marginTop: 8, fontFamily: 'monospace', fontSize: 11,
-            background: '#f4f4f4', border: '1px solid #ccc', borderRadius: 4,
-            padding: 8, wordBreak: 'break-all', cursor: 'pointer',
-            maxHeight: 80, overflow: 'auto'}}>
+          className="code_box code_box_scroll mt8 p8 fs11">
           {signedHex}
         </div>
         {copied &&
-          <div style={{color: 'green', fontSize: 13, marginTop: 4}}>
+          <div className="mt4 fs13 green">
             Copied to clipboard
           </div>
         }
       </div>
     );
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
+    <div className="form">
       <h3>Sign PSBT</h3>
-      <p style={{fontSize: 13, color: '#666'}}>
+      <p className="fs13 muted">
         Scan or paste an unsigned PSBT to sign it with this wallet.
       </p>
-      <div style={{display: 'flex', alignItems: 'center',
-        justifyContent: 'space-between'}}>
+      <div className="flex center between">
         <label>Unsigned PSBT:</label>
         <button onClick={startScan} title="Scan QR code"
-          style={{padding: '2px 4px', lineHeight: 0}}>
+          className="btn_icon">
           <img src={import.meta.resolve('./qrcode.svg')}
-            style={{width: 20, height: 20}} />
+            className="icon20" />
         </button>
       </div>
       <textarea rows={3} value={pasteInput}
         onChange={e=>setPasteInput(e.target.value)}
         placeholder="Scan or paste unsigned PSBT hex"
-        style={{display: 'block', width: '100%', marginTop: 4,
-          fontFamily: 'monospace', fontSize: 11, boxSizing: 'border-box'}}
+        className="field mt4 fs11 mono"
       />
-      <div style={{marginTop: 8}}>
+      <div className="mt8">
         <button onClick={handleSign}
           disabled={!pasteInput.trim()}>
           Sign
         </button>
       </div>
       {scanning && (
-        <div style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
-          zIndex: 1000, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center', gap: 16}}>
+        <div className="overlay">
           <video ref={videoRef} autoPlay playsInline
-            style={{width: 300, height: 300, objectFit: 'cover', borderRadius: 8,
-              border: '2px solid white'}} />
+            className="scan_video" />
           <button onClick={stopScan}
-            style={{color: 'white', background: 'transparent',
-              border: '1px solid white', padding: '6px 20px'}}>
+            className="btn_overlay">
             Cancel
           </button>
         </div>
@@ -1770,7 +1694,7 @@ function Mine_fund({wallet, value, start, onEarned}){
         successMsg={successMsg} mode="instant" status={info.status}
         err={info.err} />
       {!successV && (
-        <div style={{marginTop: 8}}>
+        <div className="mt8">
           {!on
             ? <button onClick={mine_start}>▶ Start mining</button>
             : <button onClick={mine_stop}>⏹ Stop mining</button>
@@ -1833,24 +1757,21 @@ function Mine_progress({on, stats, symbol, successMsg, mode, status, err}){
   const reward = stats.reward || def.reward || 0;
   const win_time = stats.win_time || def.win_time || 0;
   return (
-    <div style={{marginTop: 12, border: '1px solid #aaa', borderRadius: 6, padding: 12}}>
-      <div style={{position: 'relative'}}>
-        <div style={{background: '#ddd', borderRadius: 4, height: 10, overflow: 'hidden'}}>
-          <div style={{background: '#4a4', height: '100%',
-            width: progress+'%', transition: 'width 0.5s'}} />
+    <div className="box mt12">
+      <div className="rel">
+        <div className="progress">
+          <div className="progress_bar" style={{width: progress+'%'}} />
         </div>
         {!successMsg && reward>0 && (
-          <div style={{position: 'absolute', top: '50%', left: '50%',
-            transform: 'translate(-50%, -50%)', fontSize: 11, fontWeight: 'bold',
-            color: '#333', whiteSpace: 'nowrap', pointerEvents: 'none'}}>
+          <div className="progress_text">
             {fmt_mine_time(win_time)} = <Amount sat={reward} symbol={symbol} />
           </div>
         )}
       </div>
       {successMsg
-        ? <div style={{fontSize: 13, color: '#4a4', marginTop: 6}}>{successMsg}</div>
+        ? <div className="mt6 fs13 ok">{successMsg}</div>
         : on && (
-          <div style={{fontSize: 12, color: '#666', marginTop: 6}}>
+          <div className="mt6 fs12 muted">
             {mine_status_active(status)
               ? <>Mining… {(stats.hps||0).toLocaleString()} H/s</>
               : status}
@@ -1858,7 +1779,7 @@ function Mine_progress({on, stats, symbol, successMsg, mode, status, err}){
         )
       }
       {err && (
-        <div style={{fontSize: 13, color: '#c00', marginTop: 6}}>
+        <div className="mt6 fs13 err">
           Last status: {err}
         </div>
       )}
@@ -1888,14 +1809,14 @@ function Mine_screen({wallet, start}){
   }, []);
   const mode_shares_blocks = (info.mode||mode)=='instant' ? 'Shares' : 'Blocks';
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
+    <div className="form">
       <h3>Mine for free</h3>
-      <button onClick={()=>toggle(wallet, mode)} style={{fontSize: 16, marginTop: 8}}>
+      <button onClick={()=>toggle(wallet, mode)} className="mt8 fs16">
         {on ? '⏹ Stop mining' : '▶ Start mining'}
       </button>
-      <div style={{display: 'flex', gap: 16, marginTop: 10, fontSize: 14}}>
+      <div className="flex gap16 mt10 fs14">
         {['instant', 'solo'].map(m=>(
-          <label key={m} style={{display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer'}}>
+          <label key={m} className="flex center gap6 pointer">
             <input type="radio" name="mine_mode" value={m}
               checked={(on ? info.mode : mode)==m}
               onChange={()=>{
@@ -1911,21 +1832,21 @@ function Mine_screen({wallet, start}){
       </div>
       <Mine_progress on={on} stats={stats} symbol={symbol} mode={cur_mode}
         status={status} err={last_err} />
-      <table style={{marginTop: 16, borderCollapse: 'collapse', fontSize: 14}}>
+      <table className="table mt16 fs14">
         <tbody>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Mined</td>
+            <td className="td_label">Mined</td>
             <td><strong>
               <Amount sat={stats.win_v||0} signed symbol={symbol}/>
               {' '}({stats.win_n||0} wins)
             </strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Speed Hash/second</td>
+            <td className="td_label">Speed Hash/second</td>
             <td><strong>{hps.toLocaleString()+' H/s'}</strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Mined hashes</td>
+            <td className="td_label">Mined hashes</td>
             <td><strong>
               {(stats.total_h||0).toLocaleString()}
               {' / '}
@@ -1933,7 +1854,7 @@ function Mine_screen({wallet, start}){
             </strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Elapsed</td>
+            <td className="td_label">Elapsed</td>
             <td><strong>
               {fmt_duration(elapsed)}
               {' / '}
@@ -1941,7 +1862,7 @@ function Mine_screen({wallet, start}){
             </strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Expected earnings</td>
+            <td className="td_label">Expected earnings</td>
             <td><strong>
               <div>
                 Hour: <Amount sat={earn_hour} signed symbol={symbol}/>
@@ -1978,30 +1899,30 @@ function Mine_pool_screen({wallet}){
   const sufficient = balance!==null && balance>=50*1e8;
   const toggle = ()=>pool_toggle(wallet);
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
+    <div className="form">
       <h3>Mining pool server</h3>
       {!sufficient && (
-        <div style={{color: '#c00', marginTop: 8}}>
+        <div className="mt8 err">
           Insufficient balance to be a Mine pool server: required minimum
           balance: 50 {symbol}
         </div>
       )}
-      <button onClick={toggle} style={{fontSize: 16, marginTop: 8}}>
+      <button onClick={toggle} className="mt8 fs16">
         {on ? '⏹ Stop mining pool' : '▶ Start mining pool'}
       </button>
       <Mine_progress on={on} stats={stats} symbol={symbol} status={status}
         err={last_err} />
-      <table style={{marginTop: 16, borderCollapse: 'collapse', fontSize: 14}}>
+      <table className="table mt16 fs14">
         <tbody>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Blocks mined</td>
+            <td className="td_label">Blocks mined</td>
             <td><strong>{!stats.win_n ? '0' : (<>
               {''+stats.win_n} Blocks,{' '}
               <Amount sat={stats.win_v} signed symbol={symbol}/>
             </>)}</strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Payouts</td>
+            <td className="td_label">Payouts</td>
             <td><strong>
               {!stats.pay_n ? '0' : (<>
                 {''+stats.pay_n} TXs,{' '}
@@ -2010,21 +1931,21 @@ function Mine_pool_screen({wallet}){
             </strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Errors</td>
+            <td className="td_label">Errors</td>
             <td><strong>
               {!stats.submit_err_n ? '0' :
-                (<span style={{color: '#c00'}}>
+                (<span className="err">
                   {''+stats.submit_err_n} Errors:{' '}{stats.submit_err}
                 </span>)
               }
             </strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Speed Hash/second</td>
+            <td className="td_label">Speed Hash/second</td>
             <td><strong>{hps.toLocaleString()+' H/s'}</strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Mined hashes</td>
+            <td className="td_label">Mined hashes</td>
             <td><strong>
               {(stats.total_h||0).toLocaleString()}
               {' / '}
@@ -2032,7 +1953,7 @@ function Mine_pool_screen({wallet}){
             </strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Elapsed</td>
+            <td className="td_label">Elapsed</td>
             <td><strong>
               {fmt_duration(elapsed)}
               {' / '}
@@ -2040,7 +1961,7 @@ function Mine_pool_screen({wallet}){
             </strong></td>
           </tr>
           <tr>
-            <td style={{color: '#666', paddingRight: 16}}>Expected earnings</td>
+            <td className="td_label">Expected earnings</td>
             <td><strong>
               <div>
                 Hour: <Amount sat={earn_hour} signed symbol={symbol}/>
@@ -2079,10 +2000,10 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
   const whois_url = 'https://whois'+domain_ending()+'/?q='+dns_name
     +domain_ending();
   return (
-    <div style={{marginTop: 16, maxWidth: 600}}>
-      <h3>Domain Name <span style={{color: statusColor, fontFamily: 'monospace'}}>{kv_d.key}</span></h3>
+    <div className="form_wide">
+      <h3>Domain Name <span className="mono" style={{color: statusColor}}>{kv_d.key}</span></h3>
       {(()=>{ const dns = kv_is_dns(kv_d.key); return dns && (
-        <div style={{marginTop: 8}}>
+        <div className="mt8">
           {domains.map(domain=>(
             <div key={domain}>
               <a href={`https://${dns}.${domain}`} target="_blank" rel="noreferrer">
@@ -2092,10 +2013,10 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
           ))}
         </div>
       ); })()}
-      <div style={{marginTop: 12}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+      <div className="mt12">
+        <div className="row center">
           <strong>Value:</strong>
-          {!editing && !isSpent && <button onClick={startEdit} style={{fontSize: 12}}>Edit</button>}
+          {!editing && !isSpent && <button onClick={startEdit} className="fs12">Edit</button>}
         </div>
         {editing ? (()=>{
           let jsonErr = null;
@@ -2105,35 +2026,33 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
               rows={5}
               value={editVal}
               onChange={e=>setEditVal(e.target.value)}
-              style={{display: 'block', width: '100%', marginTop: 4, fontFamily: 'monospace',
-                fontSize: 13, boxSizing: 'border-box',
-                borderColor: jsonErr ? '#c00' : undefined}}
+              className="field mt4 fs13 mono" style={{borderColor: jsonErr ? '#c00' : undefined}}
             />
             {jsonErr && (
-              <div style={{color: '#c00', fontSize: 12, marginTop: 2}}>{jsonErr}</div>
+              <div className="mt2 fs12 err">{jsonErr}</div>
             )}
-            <div style={{display: 'flex', gap: 8, marginTop: 6}}>
+            <div className="row mt6">
               <button disabled={!!jsonErr}
                 onClick={()=>{ onEdit(editVal); setEditing(false); }}>Save</button>
               <button onClick={()=>setEditing(false)}>Cancel</button>
             </div>
           </>);
         })() : (
-          <div style={{fontFamily: 'monospace', wordBreak: 'break-all', whiteSpace: 'pre-wrap', marginTop: 2}}>{json(kv_d.val)}</div>
+          <div className="mt2 mono pre_wrap break_all">{json(kv_d.val)}</div>
         )}
       </div>
       {tx && (<>
-        <div style={{marginTop: 12}}>
+        <div className="mt12">
           {date && <strong>Date: {date} </strong>}
-          <span style={{color: statusColor, fontSize: 13}}>{statusLabel}</span>
+          <span className="fs13" style={{color: statusColor}}>{statusLabel}</span>
         </div>
-        <div style={{marginTop: 8, display: 'flex', gap: 8}}>
+        <div className="row mt8">
           {settings.ls.devtools && <button onClick={()=>onViewTx(tx)}>View Transaction</button>}
           {dns_name && <button
             onClick={()=>window.open(whois_url, '_blank', 'noopener')}>
             View WHOIS</button>}
           <button onClick={onTransfer} disabled={isSpent}
-            style={{color: '#c00', border: '1px solid #c00', background: 'transparent'}}>
+            className="btn_danger">
             Transfer Domain Name
           </button>
         </div>
@@ -2179,20 +2098,19 @@ function Coin_screen({wallet, coin, onSend}){
   }
   const Row = ({label, val})=>(
     <tr>
-      <td style={{color: '#888', paddingRight: 12, verticalAlign: 'top',
-        whiteSpace: 'nowrap', paddingBottom: 6}}>{label}</td>
-      <td style={{fontFamily: 'monospace', fontSize: 12, wordBreak: 'break-all'}}>{val}</td>
+      <td className="psbt_key">{label}</td>
+      <td className="fs12 mono break_all">{val}</td>
     </tr>
   );
   return (
-    <div style={{padding: 16}}>
-      <h3 style={{marginTop: 0}}>Coin Details</h3>
-      <table style={{borderCollapse: 'collapse', width: '100%'}}>
+    <div className="p16">
+      <h3 className="mt0">Coin Details</h3>
+      <table className="w100 table">
         <tbody>
           <Row label="TX" val={txHash} />
           <Row label="Output index" val={voutIndex} />
           <Row label="Value" val={<Amount sat={value} symbol={netconf.symbol} />} />
-          <Row label="Status" val={isSpent ? 'Spent' : <span style={{color: 'green'}}>Unspent</span>} />
+          <Row label="Status" val={isSpent ? 'Spent' : <span className="green">Unspent</span>} />
           {isSpent && spendingTx && <>
             <Row label="Spending TX" val={spendingTx} />
             <Row label="Spending input" val={spendingInputIdx} />
@@ -2204,7 +2122,7 @@ function Coin_screen({wallet, coin, onSend}){
           {privateKey && <Row label="Private key" val={privateKey} />}
         </tbody>
       </table>
-      <div style={{marginTop: 16, display: 'flex', gap: 8}}>
+      <div className="row mt16">
         {!isSpent && <button onClick={onSend}>Send</button>}
         {addrInfo && (
           <button onClick={()=>setShowPrivKey(v=>!v)}>
@@ -2226,42 +2144,42 @@ function Tx_info_screen({tx, wallet, walletAddrs, onViewCoin}){
   const voutAddr = (vout)=>vout.scriptPubKey?.address
     || vout.scriptPubKey?.addresses?.[0] || '?';
   return (
-    <div style={{marginTop: 16, maxWidth: 600}}>
+    <div className="form_wide">
       <h3>{wallet.ls.name} transaction</h3>
-      <div style={{marginTop: 8}}>
-        <strong>Date:</strong> {date || <span style={{color: '#f90'}}>unconfirmed</span>}
+      <div className="mt8">
+        <strong>Date:</strong> {date || <span className="warn">unconfirmed</span>}
       </div>
       {tx.height>0 &&
-        <div style={{marginTop: 4}}><strong>Block:</strong> {tx.height}</div>
+        <div className="mt4"><strong>Block:</strong> {tx.height}</div>
       }
       {tx.amount!==undefined &&
-        <div style={{marginTop: 4}}>
+        <div className="mt4">
           <strong>Amount:</strong>{' '}
           <Amount sat={tx.amount} symbol={symbol} signed />
         </div>
       }
-      <div style={{marginTop: 8}}><strong>TXID: </strong>
+      <div className="mt8"><strong>TXID: </strong>
         {netconf.explorer_tx && (
           <a href={netconf.explorer_tx+tx.tx_hash} target="_blank" rel="noreferrer">
             View on block explorer
           </a>
         )}
       </div>
-      <div style={{fontFamily: 'monospace', wordBreak: 'break-all', fontSize: 13, marginTop: 2}}>
+      <div className="mt2 fs13 mono break_all">
         {tx.tx_hash}
       </div>
       {tx._vtx && (<>
-        <h4 style={{marginTop: 16}}>Inputs</h4>
+        <h4 className="mt16">Inputs</h4>
         {(tx._vtx.vin||[]).map((vin, i)=>{
           if (!vin.txid)
-            return <div key={i} style={{fontSize: 12, color: '#888'}}>Coinbase</div>;
+            return <div key={i} className="fs12 dim">Coinbase</div>;
           const addr = vin._prevVout ? voutAddr(vin._prevVout) : '?';
           const value = vin._prevVout ? Math.round(vin._prevVout.value*1e8) : null;
           const ours = walletAddrs.has(addr);
           const color = ours ? '#c00' : 'inherit';
           return (
-            <div key={i} style={{marginTop: 3}}>
-              <div style={{fontFamily: 'monospace', fontSize: 12, color}}>
+            <div key={i} className="mt3">
+              <div className="fs12 mono" style={{color}}>
                 {addr}{value!==null && <> <Amount sat={-value} symbol={symbol} signed /></>}{ours && ' ← yours'}
               </div>
               {(vin._prevVout?.lif_kv||[]).map((kv, j)=>(
@@ -2270,18 +2188,18 @@ function Tx_info_screen({tx, wallet, walletAddrs, onViewCoin}){
             </div>
           );
         })}
-        <h4 style={{marginTop: 12}}>Outputs</h4>
+        <h4 className="mt12">Outputs</h4>
         {(tx._vtx.vout||[]).map((vout, i)=>{
           const addr = voutAddr(vout);
           const value = Math.round(vout.value*1e8);
           const ours = walletAddrs.has(addr);
           const color = ours ? 'green' : 'inherit';
           return (
-            <div key={i} style={{marginTop: 3}}>
-              <div style={{fontFamily: 'monospace', fontSize: 12, color}}>
+            <div key={i} className="mt3">
+              <div className="fs12 mono" style={{color}}>
                 {addr} <Amount sat={value} symbol={symbol} signed />{ours && (
                   <span
-                    style={{cursor: 'pointer', textDecoration: 'underline', marginLeft: 4}}
+                    className="ml4 underline pointer"
                     onClick={()=>onViewCoin?.({txHash: tx.tx_hash, voutIndex: i,
                       value, address: addr})}
                   > ← yours</span>
@@ -2294,7 +2212,7 @@ function Tx_info_screen({tx, wallet, walletAddrs, onViewCoin}){
           );
         })}
         {tx.fee>0 && (
-          <div style={{marginTop: 8}}>
+          <div className="mt8">
             <strong>Fee:</strong> <Amount sat={-tx.fee} symbol={symbol} signed />
           </div>
         )}
@@ -2320,7 +2238,7 @@ function Mine_on({wallet, onMine}){
   return (
     <span
       onClick={onMine}
-      style={{cursor: 'pointer', userSelect: 'none'}}
+      className="toggle"
     >🔴 Mining</span>
   );
 }
@@ -2333,7 +2251,7 @@ function Mine_pool_on({wallet, onMinePool}){
   return (
     <span
       onClick={onMinePool}
-      style={{cursor: 'pointer', userSelect: 'none'}}
+      className="toggle"
     >🔴 Pool Mining</span>
   );
 }
@@ -2368,13 +2286,13 @@ function Amount({sat, symbol, signed, cost}){
     const sig = dec.replace(/0+$/, '');
     const zeros = dec.slice(sig.length);
     content = <>{sign}{int}{!sig.length
-      ? <span style={{color: '#aaa'}}>.{zeros}</span>
-      : <>.{sig}{zeros && <span style={{color: '#aaa'}}>{zeros}</span>}</>
+      ? <span className="faint">.{zeros}</span>
+      : <>.{sig}{zeros && <span className="faint">{zeros}</span>}</>
     }{sym}</>;
   }
   return (
     <span onClick={next_mode}
-      style={{fontFamily: 'monospace', cursor: 'pointer', ...(color&&{color})}}>
+      className="mono pointer" style={{...(color&&{color})}}>
       {content}
     </span>
   );
@@ -2383,10 +2301,10 @@ function Amount({sat, symbol, signed, cost}){
 function Balance_available({bal, symbol, cost}){
   const insufficient = cost!=null && bal<cost;
   return (
-    <div style={{fontSize: 13, color: '#666', marginTop: 4}}>
+    <div className="mt4 fs13 muted">
       Balance: <Amount sat={bal} symbol={symbol} signed />
       {insufficient &&
-        <div style={{color: 'red', fontSize: 12, marginTop: 2}}>
+        <div className="mt2 fs12 red">
           Insufficient balance
         </div>
       }
@@ -2402,10 +2320,10 @@ function Balance_and_mine({wallet, cost, onSufficient}){
   const insufficient = bal < cost;
   useEffect(()=>{ onSufficient?.(!insufficient); }, [insufficient]);
   return (
-    <div style={{fontSize: 13, color: '#666', marginTop: 4}}>
+    <div className="mt4 fs13 muted">
       Balance: <Amount sat={bal} symbol={symbol} signed />
       {insufficient &&
-        <div style={{color: 'red', fontSize: 12, marginTop: 2}}>
+        <div className="mt2 fs12 red">
           Insufficient balance
         </div>
       }
@@ -2418,15 +2336,15 @@ function Fee_field({value, onChange, netconf}){
   const symbol = netconf.symbol;
   const [editing, setEditing] = useState(false);
   return (
-    <div style={{marginTop: 8, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6}}>
-      <span style={{color: '#666'}}>Fee:</span>
+    <div className="flex center gap6 mt8 fs13">
+      <span className="muted">Fee:</span>
       {editing ? (
         <Amount_field value={value} onChange={onChange} symbol={symbol} min={1} autoFocus
           onBlur={()=>setEditing(false)} />
       ) : (
         <>
           <Amount sat={value} symbol={symbol} cost />
-          <button onClick={()=>setEditing(true)} style={{fontSize: 11, padding: '1px 6px'}}>✎</button>
+          <button onClick={()=>setEditing(true)} className="btn_small">✎</button>
         </>
       )}
     </div>
@@ -2479,29 +2397,25 @@ function Addr_field({value, onChange, netconf, onValid, placeholder='Recipient a
   }, [scanning]);
   return (
     <div>
-      <div style={{display: 'flex', gap: 4, marginTop: 8}}>
+      <div className="flex gap4 mt8">
         <input
           placeholder={placeholder}
           value={value}
           onChange={e=>onChange(e.target.value.trim())}
-          style={{flex: 1, boxSizing: 'border-box', ...(err && {borderColor: 'red'})}}
+          className="flex1 bbox" style={{...(err && {borderColor: 'red'})}}
         />
         <button onClick={startScan} title="Scan QR code"
-          style={{flexShrink: 0, padding: '2px 4px', lineHeight: 0}}>
-          <img src={import.meta.resolve('./qrcode.svg')} style={{width: 20, height: 20}} />
+          className="btn_icon noshrink">
+          <img src={import.meta.resolve('./qrcode.svg')} className="icon20" />
         </button>
       </div>
-      {err && <div style={{color: 'red', fontSize: 12, marginTop: 2}}>{err}</div>}
+      {err && <div className="mt2 fs12 red">{err}</div>}
       {scanning && (
-        <div style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
-          zIndex: 1000, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center', gap: 16}}>
+        <div className="overlay">
           <video ref={videoRef} autoPlay playsInline
-            style={{width: 300, height: 300, objectFit: 'cover', borderRadius: 8,
-              border: '2px solid white'}} />
+            className="scan_video" />
           <button onClick={stopScan}
-            style={{color: 'white', background: 'transparent',
-              border: '1px solid white', padding: '6px 20px'}}>
+            className="btn_overlay">
             Cancel
           </button>
         </div>
@@ -2563,8 +2477,8 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
     set_mode(AMOUNT_MODES[(AMOUNT_MODES.indexOf(mode)+1)%AMOUNT_MODES.length]);
   };
   return (
-    <div style={{marginTop: 8}}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 6}}>
+    <div className="mt8">
+      <div className="flex center gap6">
         <input
           type="text"
           placeholder={placeholder}
@@ -2572,17 +2486,14 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
           onChange={e=>handle_change(e.target.value)}
           onBlur={handle_blur}
           autoFocus={autoFocus}
-          style={{flex: 1, boxSizing: 'border-box',
-            ...(!valid && str && {borderColor: 'red'})}}
+          className="flex1 bbox" style={{...(!valid && str && {borderColor: 'red'})}}
         />
         <span onClick={next_mode}
-          style={{cursor: 'pointer', fontFamily: 'monospace', fontSize: 13,
-            color: '#555', whiteSpace: 'nowrap', userSelect: 'none',
-            borderBottom: '1px dotted #999'}}>
+          className="toggle amount_mode fs13 mono nowrap">
           {unit_label}
         </span>
       </div>
-      {!valid && str && <div style={{color: 'red', fontSize: 12, marginTop: 2}}>Invalid amount</div>}
+      {!valid && str && <div className="mt2 fs12 red">Invalid amount</div>}
     </div>
   );
 }
@@ -2719,41 +2630,36 @@ function Send_screen({wallet, onSent}){
   };
   if (psbtPhase=='show')
     return (
-      <div style={{marginTop: 16, maxWidth: 480}}>
+      <div className="form">
         <h3>Unsigned PSBT</h3>
-        <p style={{fontSize: 13, color: '#666'}}>
+        <p className="fs13 muted">
           Scan this QR with a signing wallet, then scan the signed PSBT back.
         </p>
-        <canvas ref={qrCanvasRef} style={{display: 'block', marginTop: 8}} />
+        <canvas ref={qrCanvasRef} className="block mt8" />
         <div onClick={handleCopyPsbt}
-          style={{marginTop: 8, fontFamily: 'monospace', fontSize: 11,
-            background: '#f4f4f4', border: '1px solid #ccc', borderRadius: 4,
-            padding: 8, wordBreak: 'break-all', cursor: 'pointer',
-            maxHeight: 80, overflow: 'auto'}}>
+          className="code_box code_box_scroll mt8 p8 fs11">
           {psbtHex}
         </div>
         {copied &&
-          <div style={{color: 'green', fontSize: 13, marginTop: 4}}>
+          <div className="mt4 fs13 green">
             Copied to clipboard
           </div>
         }
-        <div style={{marginTop: 12}}>
-          <div style={{display: 'flex', alignItems: 'center',
-            justifyContent: 'space-between'}}>
+        <div className="mt12">
+          <div className="flex center between">
             <label>Signed PSBT:</label>
             <button onClick={startScanSigned} title="Scan QR code"
-              style={{padding: '2px 4px', lineHeight: 0}}>
+              className="btn_icon">
               <img src={import.meta.resolve('./qrcode.svg')}
-                style={{width: 20, height: 20}} />
+                className="icon20" />
             </button>
           </div>
           <textarea rows={3} value={pasteInput}
             onChange={e=>setPasteInput(e.target.value)}
             placeholder="Scan or paste signed PSBT hex"
-            style={{display: 'block', width: '100%', marginTop: 4,
-              fontFamily: 'monospace', fontSize: 11, boxSizing: 'border-box'}}
+            className="field mt4 fs11 mono"
           />
-          <div style={{display: 'flex', gap: 8, marginTop: 8}}>
+          <div className="row mt8">
             <button onClick={handleBroadcast}
               disabled={sending||!pasteInput.trim()}>
               {sending ? 'Broadcasting…' : 'Broadcast'}
@@ -2762,15 +2668,11 @@ function Send_screen({wallet, onSent}){
           </div>
         </div>
         {scanning && (
-          <div style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
-            zIndex: 1000, display: 'flex', flexDirection: 'column',
-            alignItems: 'center', justifyContent: 'center', gap: 16}}>
+          <div className="overlay">
             <video ref={videoRef} autoPlay playsInline
-              style={{width: 300, height: 300, objectFit: 'cover', borderRadius: 8,
-                border: '2px solid white'}} />
+              className="scan_video" />
             <button onClick={stopScan}
-              style={{color: 'white', background: 'transparent',
-                border: '1px solid white', padding: '6px 20px'}}>
+              className="btn_overlay">
               Cancel
             </button>
           </div>
@@ -2778,35 +2680,31 @@ function Send_screen({wallet, onSent}){
       </div>
     );
   return (
-    <div style={{marginTop: 16, maxWidth: 400}}>
+    <div className="form_narrow">
       <h3>Send {symbol}{is_watch ? ' (PSBT)' : ''}</h3>
-      <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+      <div className="row center">
         <Balance_available bal={bal} symbol={symbol} cost={amountSat+fee} />
-        <button onClick={handleSendAll} style={{whiteSpace: 'nowrap', fontSize: 12}}>Send all funds</button>
+        <button onClick={handleSendAll} className="fs12 nowrap">Send all funds</button>
       </div>
       <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
       <Amount_field value={amountSat} onChange={setAmountSat} symbol={symbol} onValid={v=>setValid('amount',v)} min={1} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
       {is_watch
         ? <button onClick={handleCreatePsbt} disabled={sending||!isValid}
-            style={{marginTop: 8}}>
+            className="mt8">
             Create PSBT
           </button>
         : <button onClick={handleSend} disabled={sending||!isValid}
-            style={{marginTop: 8}}>
+            className="mt8">
             {sending ? 'Sending…' : 'Send'}
           </button>
       }
       {scanning && (
-        <div style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
-          zIndex: 1000, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center', gap: 16}}>
+        <div className="overlay">
           <video ref={videoRef} autoPlay playsInline
-            style={{width: 300, height: 300, objectFit: 'cover', borderRadius: 8,
-              border: '2px solid white'}} />
+            className="scan_video" />
           <button onClick={stopScan}
-            style={{color: 'white', background: 'transparent',
-              border: '1px solid white', padding: '6px 20px'}}>
+            className="btn_overlay">
             Cancel
           </button>
         </div>
@@ -2861,18 +2759,18 @@ function Send_coin_screen({wallet, coin, onSent}){
   };
   const symbol = netconf.symbol;
   return (
-    <div style={{marginTop: 16, maxWidth: 400}}>
+    <div className="form_narrow">
       <h3>Send {symbol}</h3>
-      <div style={{fontSize: 13, color: '#666', marginTop: 4}}>
+      <div className="mt4 fs13 muted">
         Coin value: <Amount sat={coin.value} symbol={symbol} />
         {!coinOk && (
-          <div style={{color: 'red', fontSize: 12, marginTop: 2}}>Insufficient coin value</div>
+          <div className="mt2 fs12 red">Insufficient coin value</div>
         )}
       </div>
       <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
       <Amount_field value={amountSat} onChange={setAmountSat} symbol={symbol} onValid={v=>setValid('amount',v)} min={1} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <button onClick={handleSend} disabled={sending||!isValid} style={{marginTop: 8}}>
+      <button onClick={handleSend} disabled={sending||!isValid} className="mt8">
         {sending ? 'Sending…' : 'Send'}
       </button>
     </div>
@@ -2896,51 +2794,48 @@ function Wallet_backup({wallet, onUpdate, onCancel, force}){
   const handle_continue = ()=>{ onUpdate({backup_date: Date.now()}); setDone(true); onCancel?.(); };
   const handle_forgot = ()=>{ setPhase('show'); setInput(''); };
   return (
-    <div style={{marginTop: 16, border: '1px solid #f90', borderRadius: 6, padding: 12}}>
-      <div style={{fontWeight: 'bold', marginBottom: 8}}>Export/Backup your wallet seed words:</div>
+    <div className="box_warn mt16">
+      <div className="mb8 bold">Export/Backup your wallet seed words:</div>
       <textarea
         rows={4}
         readOnly
         value={phase=='show' ? mnemonic : hidden}
-        style={{display: 'block', width: '100%', boxSizing: 'border-box',
-          fontFamily: 'monospace', fontSize: 13, background: '#fafafa'}}
+        className="field bg_light fs13 mono"
       />
       {!!wallet.ls.passphrase && (
-        <div style={{marginTop: 10}}>
-          <div style={{fontWeight: 'bold', marginBottom: 4}}>Passphrase:</div>
+        <div className="mt10">
+          <div className="mb4 bold">Passphrase:</div>
           <input
             type="text"
             readOnly
             value={wallet.ls.passphrase}
-            style={{display: 'block', width: '100%', boxSizing: 'border-box',
-              fontFamily: 'monospace', fontSize: 13, background: '#fafafa'}}
+            className="field bg_light fs13 mono"
           />
         </div>
       )}
       {phase=='show' && (
-        <div style={{display: 'flex', gap: 8, marginTop: 8}}>
+        <div className="row mt8">
           <button onClick={()=>setPhase('verify')}>I wrote it down on paper</button>
           {onCancel && <button onClick={onCancel}>Cancel</button>}
         </div>
       )}
       {phase=='verify' && (
         <>
-          <div style={{display: 'flex', gap: 8, marginTop: 8}}>
+          <div className="row mt8">
             <button onClick={handle_forgot}>I forgot the seed words</button>
             {onCancel && <button onClick={onCancel}>Cancel</button>}
           </div>
-          <div style={{marginTop: 12}}>
+          <div className="mt12">
             <label>Re-enter your seed words from your backup:</label>
             <textarea
               rows={4}
               value={input}
               onChange={e=>setInput(e.target.value)}
               placeholder="Type your seed words here"
-              style={{display: 'block', width: '100%', marginTop: 4, boxSizing: 'border-box',
-                fontFamily: 'monospace', fontSize: 13}}
+              className="field mt4 fs13 mono"
             />
           </div>
-          <button style={{marginTop: 8}} disabled={!words_match} onClick={handle_continue}>
+          <button className="mt8" disabled={!words_match} onClick={handle_continue}>
             Continue
           </button>
         </>
@@ -3008,19 +2903,17 @@ function Domain_name_field({netconf, name, setName, onStatus}){
   }, [name]);
   useEffect(()=>{ onStatus?.(status); }, [status]);
   const msg = (color, text)=>
-    <div style={{fontSize: 12, color, marginTop: 3}}>{text}</div>;
+    <div className="mt3 fs12" style={{color}}>{text}</div>;
   return (
-    <div style={{marginTop: 12}}>
+    <div className="mt12">
       <label>Domain name:</label>
-      <div style={{display: 'flex', alignItems: 'center', marginTop: 4,
-        fontFamily: 'monospace', fontSize: 13}}>
+      <div className="flex center mt4 fs13 mono">
         <span>https://</span>
         <input
           placeholder="your-domain"
           value={name}
           onChange={e=>setName(e.target.value.trim().toLowerCase())}
-          style={{flex: 1, minWidth: 0, margin: '0 4px',
-            fontFamily: 'monospace', fontSize: 13, boxSizing: 'border-box'}}
+          className="flex1 minw0 bbox mx4 fs13 mono"
         />
         <span>{domain_ending()}</span>
       </div>
@@ -3044,17 +2937,16 @@ function Webapp_src_field({webapp, set_webapp, onStatus}){
   const status = !webapp ? null : webapp_valid(webapp) ? 'valid' : 'invalid';
   useEffect(()=>{ onStatus?.(status); }, [status]);
   return (
-    <div style={{marginTop: 12}}>
+    <div className="mt12">
       <label>Website source code (npm, github, gitlab):</label>
       <input
         placeholder="git://github.com/lif-zone/lif-basic or npm:lif-basic"
         value={webapp}
         onChange={e=>set_webapp(e.target.value.trim())}
-        style={{display: 'block', width: '100%', marginTop: 4,
-          fontFamily: 'monospace', fontSize: 13, boxSizing: 'border-box'}}
+        className="field mt4 fs13 mono"
       />
       {status=='invalid' &&
-        <div style={{fontSize: 12, color: '#c00', marginTop: 3}}>
+        <div className="mt3 fs12 err">
           Invalid website source</div>}
     </div>
   );
@@ -3107,7 +2999,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
     }
   };
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
+    <div className="form">
       <h3>Register Domain</h3>
       <Domain_name_field netconf={netconf} name={name} setName={setName}
         onStatus={setNameStatus} />
@@ -3121,7 +3013,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       <button onClick={handle_add}
         disabled={sending||!isValid||!name||nameStatus=='taken'||
           nameStatus=='invalid'||webappStatus!='valid'}
-        style={{marginTop: 12}}>
+        className="mt12">
         {sending ? 'Registering…' : 'Register'}
       </button>
     </div>
@@ -3185,22 +3077,21 @@ function Kv_add_raw_screen({wallet, onSent}){
     }
   };
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
+    <div className="form">
       <h3>Write Key/Value</h3>
-      <div style={{marginTop: 12}}>
+      <div className="mt12">
         <label>Key:</label>
         <input
           placeholder="e.g. dns/myname"
           value={kv_key}
           onChange={e=>set_kv_key(e.target.value.trim())}
-          style={{display: 'block', width: '100%', marginTop: 4, fontFamily: 'monospace',
-            fontSize: 13, boxSizing: 'border-box'}}
+          className="field mt4 fs13 mono"
         />
-        {nameStatus=='checking' && <div style={{fontSize: 12, color: '#aaa', marginTop: 3}}>Checking…</div>}
-        {nameStatus=='available' && <div style={{fontSize: 12, color: 'green', marginTop: 3}}>Available</div>}
-        {nameStatus=='taken' && <div style={{fontSize: 12, color: '#c00', marginTop: 3}}>Already taken</div>}
+        {nameStatus=='checking' && <div className="mt3 fs12 faint">Checking…</div>}
+        {nameStatus=='available' && <div className="mt3 fs12 green">Available</div>}
+        {nameStatus=='taken' && <div className="mt3 fs12 err">Already taken</div>}
       </div>
-      <div style={{marginTop: 12}}>
+      <div className="mt12">
         <label>Value:</label>
         <textarea
           rows={5}
@@ -3213,14 +3104,13 @@ function Kv_add_raw_screen({wallet, onSent}){
               setValError(false);
             } catch { setValError(true); }
           }}
-          style={{display: 'block', width: '100%', marginTop: 4, fontFamily: 'monospace',
-            fontSize: 13, boxSizing: 'border-box'}}
+          className="field mt4 fs13 mono"
         />
-        {valError && <div style={{fontSize: 12, color: '#c00', marginTop: 3}}>Invalid JSON</div>}
+        {valError && <div className="mt3 fs12 err">Invalid JSON</div>}
       </div>
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
-      <button onClick={handle_add} disabled={sending||!isValid||nameStatus=='taken'||valError} style={{marginTop: 12}}>
+      <button onClick={handle_add} disabled={sending||!isValid||nameStatus=='taken'||valError} className="mt12">
         {sending ? 'Sending…' : 'Send'}
       </button>
     </div>
@@ -3264,15 +3154,15 @@ function Kv_send_screen({wallet, kv_d, onSent}){
   };
 
   return (
-    <div style={{marginTop: 16, maxWidth: 400}}>
+    <div className="form_narrow">
       <h3>Transfer Name</h3>
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
-      <div style={{marginTop: 8, color: '#666', fontSize: 13}}>
-        Transferring: <span style={{fontFamily: 'monospace'}}>{kv_d.key}</span>
+      <div className="mt8 fs13 muted">
+        Transferring: <span className="mono">{kv_d.key}</span>
       </div>
       <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <button onClick={handleTransfer} disabled={sending||!isValid} style={{marginTop: 8}}>
+      <button onClick={handleTransfer} disabled={sending||!isValid} className="mt8">
         {sending ? 'Transferring…' : 'Transfer'}
       </button>
     </div>
@@ -3312,17 +3202,17 @@ function Kv_edit_screen({wallet, kv_d, onSent}){
   };
 
   return (
-    <div style={{marginTop: 16, maxWidth: 400}}>
+    <div className="form_narrow">
       <h3>Edit Domain Name</h3>
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
-      <div style={{marginTop: 8, color: '#666', fontSize: 13}}>
-        Name: <span style={{fontFamily: 'monospace'}}>{kv_d.key}</span>
+      <div className="mt8 fs13 muted">
+        Name: <span className="mono">{kv_d.key}</span>
       </div>
-      <div style={{marginTop: 8, color: '#666', fontSize: 13}}>
-        New value: <span style={{fontFamily: 'monospace'}}>{kv_d.val}</span>
+      <div className="mt8 fs13 muted">
+        New value: <span className="mono">{kv_d.val}</span>
       </div>
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <button onClick={handleSave} disabled={sending||!isValid} style={{marginTop: 12}}>
+      <button onClick={handleSave} disabled={sending||!isValid} className="mt12">
         {sending ? 'Saving…' : 'Save'}
       </button>
     </div>
@@ -3389,7 +3279,7 @@ function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
     }
   };
   return (
-    <div style={{marginTop: 16, maxWidth: 480}}>
+    <div className="form">
       <h3>Get Domain</h3>
       <div>Cost: <Amount sat={fee} symbol={netconf.symbol} cost /></div>
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
@@ -3400,7 +3290,7 @@ function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
       <button onClick={handle_add}
         disabled={sending||!isValid||!name||nameStatus=='taken'||
           nameStatus=='invalid'||webappStatus!='valid'}
-        style={{marginTop: 12}}>
+        className="mt12">
         {sending ? 'Registering…' : 'Register'}
       </button>
     </div>
@@ -3451,52 +3341,52 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
     setLocateResult(result||'not_found');
   };
   return (
-    <div style={{maxWidth: 520}}>
+    <div className="maxw520">
       <h2>Settings</h2>
-      <h3 style={{marginTop: 16}}>ElectrumX Servers</h3>
-      <p style={{fontSize: 13, color: '#666', marginTop: 4}}>
+      <h3 className="mt16">ElectrumX Servers</h3>
+      <p className="mt4 fs13 muted">
         Configure the ElectrumX server URL for each network.
       </p>
       {OE(netconfs).filter(([key])=>(devtools&&settings.ls.show_testnet)||!netconfs[key]?.test).map(([key, nc])=>(
-        <div key={key} style={{marginTop: 14}}>
-          <label style={{fontWeight: 'bold'}}>{nc.name}:</label>
-          <div style={{display: 'flex', gap: 6, marginTop: 4}}>
+        <div key={key} className="mt14">
+          <label className="bold">{nc.name}:</label>
+          <div className="flex gap6 mt4">
             <input
               value={electrum[key]}
               onChange={e=>set_electrum(v=>({...v, [key]: e.target.value}))}
-              style={{flex: 1, fontFamily: 'monospace', fontSize: 12, boxSizing: 'border-box'}}
+              className="flex1 bbox fs12 mono"
             />
             <button onClick={()=>handleReset(key)} title="Reset to default">↺</button>
           </div>
         </div>
       ))}
-      <button onClick={handleSave} style={{marginTop: 20}}>Save Settings</button>
-      <h3 style={{marginTop: 28}}>Locate Address</h3>
-      <div style={{display: 'flex', gap: 6, marginTop: 4}}>
+      <button onClick={handleSave} className="mt20">Save Settings</button>
+      <h3 className="mt28">Locate Address</h3>
+      <div className="flex gap6 mt4">
         <input
           value={locateAddr}
           onChange={e=>{ setLocateAddr(e.target.value); setLocateResult(null); }}
           onKeyDown={e=>e.key=='Enter' && handleLocate()}
           placeholder="bc1… lif1… or txid"
-          style={{flex: 1, fontFamily: 'monospace', fontSize: 12, boxSizing: 'border-box'}}
+          className="flex1 bbox fs12 mono"
         />
         <button onClick={handleLocate}>Find</button>
       </div>
       {locateResult=='not_found' && (
-        <div style={{marginTop: 8, color: '#c00'}}>Not found</div>
+        <div className="mt8 err">Not found</div>
       )}
       {locateResult && locateResult!='not_found' && (
-        <div style={{marginTop: 8}}>
+        <div className="mt8">
           {locateResult.txs.length ? 'Found in' : 'Belongs to'}{' '}
           <span
             onClick={()=>onLocateAddr(locateResult.wallet.ls.id, null, locateResult.walletAddrs)}
-            style={{cursor: 'pointer', color: '#00e', textDecoration: 'underline'}}
+            className="link"
           >
             {locateResult.wallet.ls.name}
           </span>
           {!locateResult.txs.length && ' — no transactions yet'}
           {locateResult.addrInfo && (
-            <div style={{fontFamily: 'monospace', fontSize: 12, color: '#666', marginTop: 3}}>
+            <div className="mt3 fs12 mono muted">
               {(()=>{
                 const {wallet, addrInfo} = locateResult;
                 const ap = wallet.ls.derivPath || hd_path_def(wallet.netconf);
@@ -3505,11 +3395,10 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
             </div>
           )}
           {locateResult.txs.map((tx, i)=>(
-            <div key={i} style={{marginTop: 4}}>
+            <div key={i} className="mt4">
               <span
                 onClick={()=>onLocateAddr(locateResult.wallet.ls.id, tx, locateResult.walletAddrs)}
-                style={{cursor: 'pointer', color: '#00e', textDecoration: 'underline',
-                  fontFamily: 'monospace', fontSize: 12}}
+                className="link fs12 mono"
               >
                 {tx.tx_hash}
               </span>
@@ -3517,8 +3406,8 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           ))}
         </div>
       )}
-      <div style={{marginTop: 28}}>
-        <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer'}}>
+      <div className="mt28">
+        <label className="row center pointer">
           <input
             type="radio"
             name="spv_mode"
@@ -3527,8 +3416,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           />
           Full SPV
         </label>
-        <label style={{display: 'flex', alignItems: 'center', gap: 8,
-          cursor: 'pointer', marginTop: 4}}>
+        <label className="row center mt4 pointer">
           <input
             type="radio"
             name="spv_mode"
@@ -3538,14 +3426,14 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           Light SPV
         </label>
       </div>
-      <div style={{marginTop: 16}}>
+      <div className="mt16">
         <button onClick={async()=>{
           await db_clear_all();
           location.reload();
         }}>Clear cache - force refresh</button>
       </div>
-      <div style={{marginTop: 12}}>
-        <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer'}}>
+      <div className="mt12">
+        <label className="row center pointer">
           <input
             type="checkbox"
             checked={devtools}
@@ -3554,7 +3442,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           Enable Developer Tools
         </label>
         {devtools && (
-          <button onClick={onDevtools} style={{marginTop: 10}}>Developer Tools</button>
+          <button onClick={onDevtools} className="mt10">Developer Tools</button>
         )}
       </div>
     </div>
@@ -3605,16 +3493,16 @@ function Devtools_screen({onCacheClear, onBack}){
   const handle_reset_mempool = async()=>handle_lifnode_post('/reset_mempool');
   const handle_mine_block = async()=>handle_lifnode_post('/mine');
   return (
-    <div style={{maxWidth: 520}}>
+    <div className="maxw520">
       <h2>Developer Tools</h2>
-      <div style={{marginTop: 16}}>
+      <div className="mt16">
         <button onClick={onCacheClear}>Clear Cache</button>
-        <p style={{fontSize: 13, color: '#666', marginTop: 6}}>
+        <p className="mt6 fs13 muted">
           Clears all cached wallet data and re-fetches from Electrum.
         </p>
       </div>
-      <div style={{marginTop: 28}}>
-        <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer'}}>
+      <div className="mt28">
+        <label className="row center pointer">
           <input
             type="checkbox"
             checked={show_testnet}
@@ -3623,8 +3511,8 @@ function Devtools_screen({onCacheClear, onBack}){
           Enable tLIF tBTC testnet
         </label>
       </div>
-      <div style={{marginTop: 28}}>
-        <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer'}}>
+      <div className="mt28">
+        <label className="row center pointer">
           <input
             type="checkbox"
             checked={dev_target}
@@ -3633,36 +3521,35 @@ function Devtools_screen({onCacheClear, onBack}){
           Test real world target (10min hashing at 6.6M H/s)
         </label>
       </div>
-      <div style={{marginTop: 28}}>
-        <label style={{display: 'block', marginBottom: 4}}>
+      <div className="mt28">
+        <label className="block mb4">
           Slave test options (slave alt:xx remote):
         </label>
         <input
           value={mine_slave}
           onChange={e=>on_mine_slave_toggle(e.target.value)}
           placeholder=""
-          style={{width: '100%', boxSizing: 'border-box'}}
+          className="w100 bbox"
         />
       </div>
-      <div style={{marginTop: 20}}>
-        <label style={{fontWeight: 'bold'}}>Lifcoin Server:</label>
-        <div style={{display: 'flex', gap: 6, marginTop: 4}}>
+      <div className="mt20">
+        <label className="bold">Lifcoin Server:</label>
+        <div className="flex gap6 mt4">
           <input
             value={lifServer}
             onChange={e=>handleServerChange(e.target.value)}
             placeholder={LIF_SERVER_DEF}
-            style={{flex: 1, fontFamily: 'monospace', fontSize: 12, boxSizing: 'border-box'}}
+            className="flex1 bbox fs12 mono"
           />
           <button onClick={()=>handleServerChange(LIF_SERVER_DEF)} title="Reset to default">↺</button>
         </div>
       </div>
-      <div style={{marginTop: 16, display: 'flex', gap: 8}}>
+      <div className="row mt16">
         <button onClick={handle_reset_mempool}>Reset lifcoin mempool</button>
         <button onClick={handle_mine_block}>Mine lifcoin block</button>
       </div>
       {lifnode_cmd && (
-        <pre style={{marginTop: 8, fontSize: 12, background: '#f4f4f4',
-          padding: 8, borderRadius: 4, overflowX: 'auto'}}>
+        <pre className="pre_box mt8">
           {lifnode_cmd}{'\n'}
           {lifnode_res ? JSON.stringify(lifnode_res, null, 2) : 'Fetching...'}
         </pre>
