@@ -2444,3 +2444,27 @@ wallet.jsx, section "Shared components":
 - checked: snapshots of 12 screens looked at; add wallet, rename, and a
   real send from the test wallet.
 ---
+USER:
+now Tx_form
+
+CLAUDE:
+wallet.jsx:
+- Tx_form({wallet, nav, title, build, deps, valid, sent, text, busy}): a
+  screen that sends a transaction: its fields (children), then the fee, the
+  balance and the send button. build(fee) builds the transaction; without
+  a fee it gives the fee. It holds useSend, the fee state and the balance
+  check.
+- on it: Kv_add_screen (47 -> 24 lines), Kv_add_raw_screen (69 -> 51),
+  Kv_send_screen (31 -> 18), Kv_edit_screen (31 -> 14).
+- all four: fee, then balance, then the button (transfer and edit had the
+  balance on top).
+- Write Key/Value: the button is off while the key or the value is empty
+  (it was an alert after pressing).
+- Register Domain: the four alerts of handle_add removed (the button was
+  already off in those cases).
+- not on it: Send_screen, Send_coin_screen (own amount and coin logic),
+  Get_domain_screen (shows the cost, no fee field).
+- 3353 -> 3304 lines.
+- checked: eslint; a real registration of claude-test-mxuxjo1v from the
+  test wallet.
+---

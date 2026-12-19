@@ -2742,70 +2742,37 @@ function Webapp_src_field({webapp, set_webapp, onStatus}){
 
 // DNS Domain registration screen (simplified: key=dns/<name>, val={webapp:...})
 function Kv_add_screen({wallet, nav}){
-  const modal = useModal();
   const {netconf} = wallet;
-  const {setValid, isValid} = useFormValid();
   const [name, setName] = useState('');
   const [webapp, set_webapp] = useState('');
-  const {sending, send} = useSend(wallet, nav);
   const [nameStatus, setNameStatus] = useState(null);
   const [webappStatus, set_webappStatus] = useState(null);
-  const kv_key = ()=>'dns/'+name.trim();
-  const kv_val = ()=>JSON.stringify({webapp: webapp.trim()});
-  const [fee, setFee] = useState(0);
-  const bal = wallet_bal(wallet);
-  const balOk = fee <= bal;
-  useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
-  useEffect(()=>{
-    setFee(kv_tx_add({wallet, key: kv_key(), val: kv_val()}).fee);
-  }, [name, webapp]);
-  const handle_add = async()=>{
-    if (!name.trim())
-      return await modal.alert('Name is required');
-    if (!domain_name_valid(name))
-      return await modal.alert('Invalid domain name');
-    if (!webapp.trim())
-      return await modal.alert('Webapp is required');
-    if (!webapp_valid(webapp))
-      return await modal.alert('Invalid website source');
-    await send(()=>kv_tx_add({wallet, key: kv_key(), val: kv_val(), fee}),
-      'Domain registration sent!');
-  };
   return (
-    <Screen title="Register Domain">
+    <Tx_form wallet={wallet} nav={nav} title="Register Domain"
+      build={fee=>kv_tx_add({wallet, key: 'dns/'+name.trim(),
+        val: JSON.stringify({webapp: webapp.trim()}), fee})}
+      deps={[name, webapp]}
+      valid={!!name && nameStatus!='taken' && nameStatus!='invalid' &&
+        webappStatus=='valid'}
+      sent="Domain registration sent!" text="Register" busy="Registering…">
       <Domain_name_field netconf={netconf} name={name} setName={setName}
         onStatus={setNameStatus} />
       <Webapp_src_field webapp={webapp} set_webapp={set_webapp}
         onStatus={set_webappStatus} />
-      <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       {wallet.ls.mnemonic &&
         <Wallet_backup wallet={wallet} />
       }
-      <Send_button onClick={handle_add} sending={sending}
-        disabled={!isValid||!name||nameStatus=='taken'||nameStatus=='invalid'||webappStatus!='valid'}
-        text="Register" busy="Registering…" />
-    </Screen>
+    </Tx_form>
   );
 }
 
 // Raw KV add screen (devtools)
 function Kv_add_raw_screen({wallet, nav}){
-  const modal = useModal();
   const {netconf} = wallet;
-  const {setValid, isValid} = useFormValid();
   const [kv_key, set_kv_key] = useState('');
   const [kv_val, set_kv_val] = useState('');
-  const {sending, send} = useSend(wallet, nav);
   const [nameStatus, setNameStatus] = useState(null);
   const [valError, setValError] = useState(false);
-  const [fee, setFee] = useState(0);
-  const bal = wallet_bal(wallet);
-  const balOk = fee <= bal;
-  useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
-  useEffect(()=>{
-    setFee(kv_tx_add({wallet, key: kv_key.trim(), val: kv_val.trim()}).fee);
-  }, [kv_key, kv_val]);
   useEffect(()=>{
     (async()=>{
       const key = kv_key.trim();
@@ -2823,17 +2790,14 @@ function Kv_add_raw_screen({wallet, nav}){
       }
     })();
   }, [kv_key]);
-  const handle_add = async()=>{
-    if (!kv_key.trim())
-      return await modal.alert('Key is required');
-    if (!kv_val.trim())
-      return await modal.alert('Value is required');
-    await send(()=>kv_tx_add({wallet,
-      key: kv_key.trim(), val: kv_val.trim(), fee}),
-      'Key/value sent!');
-  };
   return (
-    <Screen title="Write Key/Value">
+    <Tx_form wallet={wallet} nav={nav} title="Write Key/Value"
+      build={fee=>kv_tx_add({wallet, key: kv_key.trim(), val: kv_val.trim(),
+        fee})}
+      deps={[kv_key, kv_val]}
+      valid={!!kv_key.trim() && !!kv_val.trim() && nameStatus!='taken' &&
+        !valError}
+      sent="Key/value sent!" text="Send" busy="Sending…">
       <Field label="Key:" value={kv_key} onChange={v=>set_kv_key(v.trim())}
         placeholder="e.g. dns/myname" mono>
         {nameStatus=='checking' && <div className="mt4 small muted">Checking…</div>}
@@ -2851,78 +2815,43 @@ function Kv_add_raw_screen({wallet, nav}){
         rows={5} placeholder={'{"webapp": "lif:git/..."}'} mono>
         {valError && <div className="mt4 small err">Invalid JSON</div>}
       </Field>
-      <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
-      <Send_button onClick={handle_add} sending={sending}
-        disabled={!isValid||nameStatus=='taken'||valError} text="Send"
-        busy="Sending…" />
-    </Screen>
+    </Tx_form>
   );
 }
 
 // KV Name Transfer Screen
 function Kv_send_screen({wallet, kv_d, nav}){
-  const {netconf, network} = wallet;
-  const {setValid, isValid} = useFormValid();
   const [toAddress, setToAddress] = useState('');
-  const {sending, send} = useSend(wallet, nav);
-  const [fee, setFee] = useState(()=>{
-    const saddr_to = wallet.c.changeAddrInfo.address;
-    return kv_tx_send({wallet, kv_d, saddr_to}).fee;
-  });
-  const bal = wallet_bal(wallet);
-  const balOk = fee <= bal;
-  useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
-
-  const handleTransfer = async()=>{
-    await send(()=>kv_tx_send({wallet, kv_d, saddr_to: toAddress.trim(), fee}),
-      'Name transferred!');
-  };
-
+  const [addr_ok, set_addr_ok] = useState(false);
+  // without an address yet: to the wallet itself, for the fee
+  const saddr_to = toAddress.trim()||wallet.c.changeAddrInfo.address;
   return (
-    <Screen title="Transfer Name">
-      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
+    <Tx_form wallet={wallet} nav={nav} title="Transfer Name"
+      build={fee=>kv_tx_send({wallet, kv_d, saddr_to, fee})}
+      valid={addr_ok}
+      sent="Name transferred!" text="Transfer" busy="Transferring…">
       <div className="mt8 small muted">
         Transferring: <span className="mono">{kv_d.key}</span>
       </div>
-      <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
-      <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <Send_button onClick={handleTransfer} sending={sending}
-        disabled={!isValid} text="Transfer" busy="Transferring…" />
-    </Screen>
+      <Addr_field value={toAddress} onChange={setToAddress}
+        netconf={wallet.netconf} onValid={set_addr_ok} />
+    </Tx_form>
   );
 }
 
 // KV Name Edit Screen
 function Kv_edit_screen({wallet, kv_d, nav}){
-  const {netconf} = wallet;
-  const {setValid, isValid} = useFormValid();
-  const {sending, send} = useSend(wallet, nav);
-  const [fee, setFee] = useState(()=>{
-    return kv_tx_edit({wallet, kv_d}).fee;
-  });
-  const bal = wallet_bal(wallet);
-  const balOk = fee <= bal;
-  useEffect(()=>{ setValid('bal', balOk); }, [balOk]);
-
-  const handleSave = async()=>{
-    await send(()=>kv_tx_edit({wallet, kv_d, fee}),
-      'Name updated!');
-  };
-
   return (
-    <Screen title="Edit Domain Name">
-      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
+    <Tx_form wallet={wallet} nav={nav} title="Edit Domain Name"
+      build={fee=>kv_tx_edit({wallet, kv_d, fee})}
+      sent="Name updated!" text="Save" busy="Saving…">
       <div className="mt8 small muted">
         Name: <span className="mono">{kv_d.key}</span>
       </div>
       <div className="mt8 small muted">
         New value: <span className="mono">{kv_d.val}</span>
       </div>
-      <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <Send_button onClick={handleSave} sending={sending} disabled={!isValid}
-        text="Save" busy="Saving…" />
-    </Screen>
+    </Tx_form>
   );
 }
 
@@ -3314,6 +3243,28 @@ function useSend(wallet, nav){
     }
   };
   return {sending, send};
+}
+
+// a screen that sends a transaction: its fields (children), then the fee,
+// the balance and the send button.
+// build(fee): builds the transaction; without a fee: for its fee.
+// deps: what the fee depends on
+function Tx_form({wallet, nav, title, build, deps=[], valid=true, sent, text,
+  busy, children})
+{
+  const {sending, send} = useSend(wallet, nav);
+  const [fee, setFee] = useState(()=>build().fee);
+  const [bal_ok, set_bal_ok] = useState(true);
+  useEffect(()=>{ setFee(build().fee); }, deps);
+  return (
+    <Screen title={title}>
+      {children}
+      <Fee_field value={fee} onChange={setFee} netconf={wallet.netconf} />
+      <Balance_and_mine wallet={wallet} cost={fee} onSufficient={set_bal_ok} />
+      <Send_button onClick={()=>send(()=>build(fee), sent)} sending={sending}
+        disabled={!valid||!bal_ok} text={text} busy={busy} />
+    </Screen>
+  );
 }
 
 // Screens
