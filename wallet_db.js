@@ -184,7 +184,7 @@ async function wallet_cs_load(wallet){
         cs.changeAddrInfo.chain, cs.changeAddrInfo.index)}
       : null;
     c.utxos = (cs.utxos||[]).map(u=>({
-      ...u, addrInfo: cs.addrs.find(a=>a.address==u.address)||
+      ...u, addrInfo: c.addrs.find(a=>a.address==u.address)||
         hd_addr(network, root, ap, u.chain, u.index)
     }));
   }

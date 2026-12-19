@@ -2489,3 +2489,14 @@ wallet.jsx:
   Domain (?get_domain=) filled: available, cost, button on; a real send
   from the test wallet.
 ---
+USER:
+yes, make the one-word fix in wallet_db.js
+
+CLAUDE:
+wallet_db.js wallet_cs_load(): the cached coins take their address from
+c.addrs (with keys), not cs.addrs (stored, no keys). Before: after a page
+load a send failed with "Need Signer to sign input" until the wallet
+screen synced the wallet (seen on Get Domain opened by ?get_domain=).
+Checked: a real registration of a claude-test domain through
+?get_domain=.
+---
