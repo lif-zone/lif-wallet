@@ -25,9 +25,17 @@ function kv_script(key, val, valbin){
 }
 
 export async function tx_broadcast(netconf, tx){
-  let txid = await _el(netconf).tx_broadcast(tx.toHex());
+  let txid;
+  try {
+    txid = await _el(netconf).tx_broadcast(tx.toHex());
+  } catch(err){
+    // the error of the server is a string
+    throw Error('the server responded: '+err);
+  }
+  if (txid?.error)
+    throw Error('no connection to the server: '+txid.error);
   if (txid!=tx.getId())
-    return void console.error(`mistmatch txid ${txid} ${tx.getId()}`);
+    throw Error('the server responded with another txid: '+txid);
   // Store TX locally as mempool entry
   let raw = tx.toHex();
   await tx_put(txid, {txid, raw, height: 0, verified: false, local: true,

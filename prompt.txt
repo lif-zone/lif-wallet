@@ -2396,3 +2396,21 @@ The server's error is a string, so err.message was empty.
 Checked with a real send from the test wallet: the box shows
 "Details: the server responded: Error: Job was destroyed."
 ---
+USER:
+make tx_broadcast() throw in those two cases (no connection to the server,
+and the server returning another txid): the wallet showed "Transaction
+sent!" although nothing was sent.
+
+CLAUDE:
+- tx_create.js tx_broadcast(): throws Error('the server responded: ..') on
+  the server's error (a string), Error('no connection to the server: ..'),
+  Error('the server responded with another txid: ..'). It no longer
+  returns undefined on a failure.
+- wallet.jsx useSend(): "Failed broadcasting the transaction." +
+  "Details: "+err.message.
+- checked with the test wallet: the server's rejection, and no connection
+  (serve --no-peer): each shows its details.
+- note: mine_pool.js calls tx_broadcast() twice and tested `if (!txid)`;
+  these two failures now throw there, as the server's rejection already
+  did. The mining loop in wallet.jsx catches it and shows the error.
+---
