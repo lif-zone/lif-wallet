@@ -2500,3 +2500,18 @@ screen synced the wallet (seen on Get Domain opened by ?get_domain=).
 Checked: a real registration of a claude-test domain through
 ?get_domain=.
 ---
+USER:
+add support for /get_domain URL, and /mine URL (for now we will support
+both the old ? qs and the new). /get_domain?domain=NAME&webapp=SRC
+
+CLAUDE:
+wallet.jsx:
+- path_init(): /get_domain?domain=NAME&webapp=SRC opens Get Domain (also
+  with no domain: empty name), /mine opens mining. The old ?get_domain=
+  and ?mine still work.
+- path_url(): the Get Domain screen has the url
+  /get_domain?domain=NAME&webapp=SRC (was ?get_domain=); the other screens
+  have the url of the app, without /get_domain or /mine.
+- checked: the two new urls, /get_domain alone, the two old urls, Back
+  from each, and a reload after /mine and Back.
+---

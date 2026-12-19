@@ -312,11 +312,15 @@ function path_init(){
   ensure_lif_wallet();
   let path = [{name: 'home', args: {}}];
   let params = new URL(location.href).searchParams;
-  let domain = params.get('get_domain'), name = params.get('screen');
-  let wallet_id = params.get('wallet');
-  if (domain || params.has('mine')){
+  // /get_domain?domain=NAME&webapp=SRC and /mine.
+  // old: ?get_domain=NAME&webapp=SRC and ?mine
+  let page = location.pathname.split('/').pop();
+  let domain = params.get(page=='get_domain' ? 'domain' : 'get_domain');
+  let get_domain = page=='get_domain' || !!domain;
+  let name = params.get('screen'), wallet_id = params.get('wallet');
+  if (get_domain || page=='mine' || params.has('mine')){
     wallet_id = select_lif_wallet();
-    name = domain ? 'wallet_get_domain' : 'wallet_mine';
+    name = get_domain ? 'wallet_get_domain' : 'wallet_mine';
   } else if (!screens[name] || screens_args.includes(name) ||
     !wallet_get(wallet_id)==!screens_no_wallet.includes(name))
     return path;
@@ -324,8 +328,8 @@ function path_init(){
     path.push({name: 'wallet_info', args: {wallet_id}});
   if (name==path[path.length-1].name)
     return path;
-  // ?webapp=: the website source the domain is asked for
-  path.push({name, args: domain ? {wallet_id, domain,
+  // webapp: the website source the domain is asked for
+  path.push({name, args: get_domain ? {wallet_id, domain: domain||'',
     webapp: params.get('webapp')||''} : {wallet_id}});
   return path;
 }
@@ -337,8 +341,12 @@ function path_url(path){
   let {name, args} = path.findLast(p=>p.name=='wallet_get_domain' ||
     Object.keys(p.args).every(k=>k=='wallet_id'));
   let q = new URLSearchParams();
+  // the app is at the path before /get_domain or /mine
+  let url = location.pathname.replace(/\/(get_domain|mine)$/, '/');
   if (name=='wallet_get_domain'){
-    q.set('get_domain', args.domain);
+    url = url.replace(/[^\/]*$/, 'get_domain');
+    if (args.domain)
+      q.set('domain', args.domain);
     if (args.webapp)
       q.set('webapp', args.webapp);
   } else if (name!='home'){
@@ -347,7 +355,7 @@ function path_url(path){
       q.set('wallet', args.wallet_id);
   }
   q = q.toString();
-  return location.pathname+(q ? '?'+q : '');
+  return url+(q ? '?'+q : '');
 }
 
 // the path of each history entry of this page load, by history.state.nav
