@@ -2279,3 +2279,9 @@ shorten npx lif-kernel serve to npx lif-serve.
 CLAUDE:
 package.json: "serve": "npx lif-serve -p 1802".
 ---
+USER:
+remove the -p from the serve scripts (serve default port is now 3000).
+
+CLAUDE:
+package.json: "serve": "npx lif-serve".
+---
