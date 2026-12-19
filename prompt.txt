@@ -2561,3 +2561,16 @@ Transfer Name (after the fix), Edit Domain Name (the first try was
 rejected by the server with "insufficient priority"; two more tries with
 the same fee went through).
 ---
+USER:
+yes, make the 72 bytes change in fee_calc() now.
+I dont like the numbers hard coded there (70, 71, 72). Just do the
+claculation and add nInput*fee_extra_vbytes (=2).
+
+CLAUDE:
+tx_create.js fee_calc(): the fee allows for 2 more witness bytes per
+input (const fee_extra_sig_bytes). The fee is measured on a mock tx and
+the sent tx is signed anew; a signature is 70-72 bytes long, and the fee
+was exactly the node's minimum, so a longer signature gave "rejected:
+insufficient priority" now and then.
+Checked: eslint, one real Edit Domain Name from the test wallet.
+---

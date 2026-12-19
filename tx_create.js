@@ -59,8 +59,12 @@ export async function tx_broadcast(netconf, tx){
   return txid;
 }
 
+// the sent tx is signed anew, and a signature is 70-72 bytes long: the
+// fee allows for up to 2 more witness bytes per input (4 are one vbyte)
+const fee_extra_sig_bytes = 2;
 export function fee_calc(rateSatPerKb, tx){
-  return Math.ceil(rateSatPerKb/1000*tx.virtualSize());
+  const weight = tx.weight()+tx.ins.length*fee_extra_sig_bytes;
+  return Math.ceil(rateSatPerKb/1000*Math.ceil(weight/4));
 }
 
 export function hd_addr_find(root, accountPath, network, saddr_find){
