@@ -2301,3 +2301,22 @@ CLAUDE:
 - checked: 12 screens, every element's box and computed style identical
   before and after.
 ---
+USER:
+css part 2: make the UI look nicer, with lif-wallet's own shapes/colors
+inspired by the smiley logo; no dark mode, no separate mobile layout (more
+cards per row when there is space). Also reduce the classes that are not
+really needed.
+
+CLAUDE:
+- style.css: rewritten. Colors of the logo as variables (--main orange,
+  --sun yellow, warm text/borders). button, input, textarea, select, h2-h4,
+  table, td, a are styled by tag: pill buttons, rounded inputs with a focus
+  ring. .btn_main (the main action of a screen), .btn_round, .btn_small.
+  Cards: rounded, soft shadow, a grid that fits more per row (.cards).
+- classes: 106 -> 73. 12 top margins -> mt4 mt8 mt16 mt24; 7 font sizes ->
+  small; red/green/dim/faint -> err/ok/muted; flex+gapN -> row.
+- wallet.jsx: class names follow; btn_main on 21 main-action buttons,
+  btn_round on the round icon buttons; colors written in the code now use
+  the css variables.
+- checked: looked at the screenshots of 11 screens.
+---

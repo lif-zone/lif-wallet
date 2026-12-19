@@ -70,7 +70,7 @@ function Modal_provider({children}){
               ✕
             </button>
             <div className="modal_msg">{modal.msg}</div>
-            <button onClick={close} className="mt16">OK</button>
+            <button onClick={close} className="mt16 btn_main">OK</button>
           </div>
         </div>
       )}
@@ -367,7 +367,7 @@ function BrightWallet(){
     <Mining_ctx.Provider value={mining}>
     <div className="app">
       <div className="header">
-        <div className="flex center gap12">
+        <div className="row center">
           {screen!='home' &&
             <button onClick={goBack}>← Back</button>
           }
@@ -384,14 +384,14 @@ function BrightWallet(){
               for (let w of OV(wallets))
                 w._refresh = true;
               setHomeRefreshTick(t=>t+1);
-            }} title="Refresh" className="fs16">↻</button>
-            <button onClick={()=>setScreen('settings')} title="Settings">⚙</button>
+            }} title="Refresh" className="btn_round">↻</button>
+            <button onClick={()=>setScreen('settings')} title="Settings" className="btn_round">⚙</button>
           </>}
           {screen=='wallet_info' && <>
-            <button onClick={()=>setRefreshTick(t=>t+1)} disabled={walletLoading} title="Refresh" className="fs16">
+            <button onClick={()=>setRefreshTick(t=>t+1)} disabled={walletLoading} title="Refresh" className="btn_round">
               {walletLoading ? '⏳' : '↻'}
             </button>
-            <button onClick={()=>setScreen('wallet_settings')} title="Settings">⚙</button>
+            <button onClick={()=>setScreen('wallet_settings')} title="Settings" className="btn_round">⚙</button>
           </>}
         </div>
       </div>
@@ -563,7 +563,7 @@ function BrightWallet(){
 function Home_screen({wallets, onSelect, onAddNew, onMine, onMinePool}){
   return (
     <div>
-      <div className="flex wrap gap16 mt16">
+      <div className="cards mt16">
         {OV(wallets).map(wallet=>(
           <Wallet_card
             key={wallet.ls.id}
@@ -574,9 +574,9 @@ function Home_screen({wallets, onSelect, onAddNew, onMine, onMinePool}){
           />
         ))}
         <div className="card card_new" onClick={onAddNew}>
-          <div className="text_center">
-            <div className="fs36 lh1">+</div>
-            <div className="mt4 fs13">New Wallet</div>
+          <div>
+            <div className="plus">+</div>
+            <div className="mt4 small">New Wallet</div>
           </div>
         </div>
       </div>
@@ -628,7 +628,7 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
 
   if (!is_valid){
     return (
-      <div className="card red" onClick={onClick}>
+      <div className="card err" onClick={onClick}>
         <p>Invalid wallet</p>
       </div>
     );
@@ -639,26 +639,26 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
   const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
   return (
     <div className="card" onClick={onClick}>
-      <div className="flex center gap6 fs15 bold">
+      <div className="row center bold">
         <Coin_icon netconf={netconf} />
         <span>
           {label}
-          {is_watch && <span className="ml6 fs11 dim">watch-only</span>}
+          {is_watch && <span className="ml4 small muted">watch-only</span>}
         </span>
       </div>
-      <div className="mt10">
+      <div className="mt8">
         {connErr ? (
-          <span className="fs12 err">Connection error</span>
+          <span className="small err">Connection error</span>
         ) : (
           <>
             <div className="bold">
               <Amount sat={balance} symbol={symbol} signed />
             </div>
-            <div className="fs12 muted">
+            <div className="small muted">
               {txCount ? ''+txCount+' TXs' : 'No transactions'}
             </div>
             {keysOwned > 0 && (
-              <div className="fs12 muted">
+              <div className="small muted">
                 {keysOwned} {keysOwned===1?'Name':'Names'}
               </div>
             )}
@@ -666,7 +666,7 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
         )}
       </div>
       {!is_watch && (
-        <div className="row mt6" onClick={e=>e.stopPropagation()}>
+        <div className="row mt8" onClick={e=>e.stopPropagation()}>
           <Mine_on wallet={wallet} onMine={onMine} />
           <Mine_pool_on wallet={wallet} onMinePool={onMinePool} />
         </div>
@@ -827,12 +827,12 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
       mnemonic: cleaned, passphrase: pp, derivPath: dp});
   };
   return (
-    <div className="maxw480">
+    <div className="narrow">
       <div className="flex center between">
         <h2 className="m0">Add Wallet</h2>
         <div className="row">
           <button onClick={startScan}
-            className="flex center gap4">
+            className="row center">
             <img src={import.meta.resolve('./qrcode.svg')}
               className="icon16" />
             Import from QR Code
@@ -842,7 +842,7 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
           }
         </div>
       </div>
-      <div className="mt12">
+      <div className="mt16">
         <label>Name:</label>
         <input
           value={name}
@@ -851,9 +851,9 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
           className="field mt4"
         />
       </div>
-      <div className="mt12">
+      <div className="mt16">
         <label>Coin:</label>
-        <div className="flex col gap4 mt4">
+        <div className="col mt4">
           {OE(netconfs).filter(([key])=>(settings.ls.devtools&&settings.ls.show_testnet)||!netconfs[key].test).map(([key, netconf])=>(
             <label key={key} className="row center pointer">
               <input
@@ -870,17 +870,17 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
         </div>
       </div>
       {!xprivKey && <>
-        <div className="mt12">
+        <div className="mt16">
           <label>Wallet secret 12 words - WRITE THIS DOWN ON PAPER:</label>
           <textarea
             rows={4}
             placeholder={'Enter the 12 or 24 secret words of your wallet\nor enter '+pub_prefix+'... or '+addr_prefix+' for watch-only'}
             value={mnemonicInput}
             onChange={e=>setMnemonicInput(e.target.value)}
-            className="field mt6"
+            className="field mt8"
           />
         </div>
-        <div className="mt12">
+        <div className="mt16">
           <label className="row center pointer">
             <input
               type="checkbox"
@@ -895,29 +895,29 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
               placeholder="Passphrase"
               value={passphrase}
               onChange={e=>setPassphrase(e.target.value)}
-              className="field mt6"
+              className="field mt8"
             />
           )}
         </div>
         {showAdvanced && (
-          <div className="mt12">
+          <div className="mt16">
             <label>Derivation path:</label>
             <input
               value={derivPath}
               onChange={e=>setDerivPath(e.target.value)}
-              className="field mt4 fs13 mono"
+              className="field mt4 small mono"
             />
           </div>
         )}
       </>}
       {xprivKey && (
-        <div className="mt12">
+        <div className="mt16">
           <label>Extended private key (imported from QR):</label>
-          <div className="hash_box mt6 fs12 mono break_all">
+          <div className="hash_box mt8 small mono break_all">
             {xprivKey}
           </div>
           <button onClick={()=>{ setXprivKey(''); setMnemonicInput(bip39.generateMnemonic()); }}
-            className="mt6 fs12">
+            className="mt8 small">
             Clear and use mnemonic instead
           </button>
         </div>
@@ -932,16 +932,16 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
           </button>
         </div>
       )}
-      {error && <p className="mt8 red">{error}</p>}
+      {error && <p className="mt8 err">{error}</p>}
       <div className="row mt16">
-        <button onClick={handleAdd}>Add Wallet</button>
+        <button className="btn_main" onClick={handleAdd}>Add Wallet</button>
         <button onClick={onCancel}>Cancel</button>
       </div>
     </div>
   );
 }
 
-const kv_color = kstatus=>kstatus=='confirmed'?'green':kstatus=='receiving'?'#f90':'#c00';
+const kv_color = kstatus=>kstatus=='confirmed'?'var(--ok)':kstatus=='receiving'?'var(--warn)':'var(--err)';
 
 function Kv_line({kv_key, kv_val, color, fontSize=13, mt=0}){
   return (
@@ -1031,11 +1031,11 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
           Failed to connect to Electrum server ({netconf.electrum})
         </p>
       )}
-      <div className="mt6">
+      <div className="mt8">
         <strong>Balance:</strong>{' '}
         <Amount sat={balance} symbol={symbol} signed />
       </div>
-      <div className="row wrap center mt14">
+      <div className="row wrap center mt16">
         <button onClick={onReceive}>Receive</button>
         {!is_watch && <button onClick={onSend}>Send</button>}
         {wallet.ls.type=='zpub' && <button onClick={onSend}>Send (PSBT)</button>}
@@ -1075,13 +1075,13 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
           </ul>
         </>)}
         <h3>Transactions{updating
-          ? <span className="fs12 normal faint"> updating…</span>
+          ? <span className="small normal muted"> updating…</span>
           : ''}</h3>
         {!transactions.length ? (
           <div>
             <p>No transactions in wallet.</p>
             {netconf.lif_kv &&
-              <button onClick={()=>onMine()}>Mine and earn $LIF</button>
+              <button className="btn_main" onClick={()=>onMine()}>Mine and earn $LIF</button>
             }
           </div>
         ) : (
@@ -1100,7 +1100,7 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
               return (
                 <li key={i}
                   onClick={()=>onSelectTx({tx, netconf, walletAddrs: addrSet})}
-                  className="tx_row mt4 fs13"
+                  className="tx_row mt4 small"
                 >
                   <div className="flex between">
                     <span>
@@ -1134,7 +1134,7 @@ function Wallet_delete({onDelete, onCancel}){
   const [input, setInput] = useState('');
   const confirmed = input.trim().toLowerCase()=='yes delete';
   return (
-    <div className="box_err mt16">
+    <div className="box box_err mt16">
       <div className="mb8">Are you sure you want to delete this wallet?
         Write <strong>yes delete</strong> to confirm:</div>
       <input
@@ -1174,17 +1174,17 @@ function Xpub_export({xpub}){
     })();
   }, [xpub]);
   return (
-    <div className="mt12">
+    <div className="mt16">
       <div
         onClick={handleCopy}
-        className="code_box p12 fs12"
+        className="code_box small"
       >
         {xpub}
       </div>
       {copied && (
-        <div className="mt8 fs13 green">Copied to clipboard</div>
+        <div className="mt8 small ok">Copied to clipboard</div>
       )}
-      {xpub && <canvas ref={canvasRef} className="block mt12" />}
+      {xpub && <canvas ref={canvasRef} className="block mt16" />}
     </div>
   );
 }
@@ -1245,7 +1245,7 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
           force
         />
       )}
-      <div className="mt12">
+      <div className="mt16">
         <label className="muted">Name</label>
         <input
           value={name}
@@ -1254,39 +1254,39 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
           className="field mt4"
         />
       </div>
-      <table className="w100 table mt12">
+      <table className="w100 mt16">
         <tbody>
           <tr>
-            <td className="info_key">Type</td>
-            <td className="info_val">{
+            <td className="td_key">Type</td>
+            <td>{
               wallet.ls.type=='watch' ? 'Watch-only (Addresses)'
               : wallet.ls.type=='zpub' ? 'Watch-only (XPUB)'
               : 'HD Wallet'
             }</td>
           </tr>
           <tr>
-            <td className="info_key">Network</td>
-            <td className="info_val">{netconf.name}</td>
+            <td className="td_key">Network</td>
+            <td>{netconf.name}</td>
           </tr>
           {!is_watch && <>
             <tr>
-              <td className="info_key">Derivation path</td>
-              <td className="info_val fs13 mono">{derivPath}</td>
+              <td className="td_key">Derivation path</td>
+              <td className="small mono">{derivPath}</td>
             </tr>
             <tr>
-              <td className="info_key">Passphrase</td>
-              <td className="info_val">{hasPassphrase ? 'Yes' : 'No'}</td>
+              <td className="td_key">Passphrase</td>
+              <td>{hasPassphrase ? 'Yes' : 'No'}</td>
             </tr>
           </>}
           {wallet.ls.type=='watch' && (
             <tr>
-              <td className="info_key">Addresses</td>
-              <td className="info_val fs11 mono break_all">{(wallet.ls.addresses||[]).join(', ')}</td>
+              <td className="td_key">Addresses</td>
+              <td className="small mono break_all">{(wallet.ls.addresses||[]).join(', ')}</td>
             </tr>
           )}
         </tbody>
       </table>
-      <div className="row col start mt16">
+      <div className="col mt16">
         <button onClick={toggle_advanced}>
           Advanced: {advanced ? 'On' : 'Off'}
         </button>
@@ -1331,19 +1331,19 @@ function Receive_screen({address, symbol, netconf}){
   return (
     <div className="form">
       <h3>Receive {symbol}</h3>
-      <p className="mt4 fs13 muted">
+      <p className="mt4 small muted">
         Fresh address — a new one will appear after it receives funds.
       </p>
       <div
         onClick={handleCopy}
-        className="code_box mt8 p12 fs14"
+        className="code_box mt8"
       >
         {address}
       </div>
       {copied && (
-        <div className="mt8 fs13 green">Copied to clipboard</div>
+        <div className="mt8 small ok">Copied to clipboard</div>
       )}
-      {address && <canvas ref={canvasRef} className="block mt12" />}
+      {address && <canvas ref={canvasRef} className="block mt16" />}
     </div>
   );
 }
@@ -1401,7 +1401,7 @@ function Sign_message_screen({wallet}){
   return (
     <div className="form">
       <h3 className="m0">Sign / Verify Message</h3>
-      <div className="row mt12">
+      <div className="row mt16">
         <button onClick={()=>{ setMode('sign'); setResult(null); }}
           style={{fontWeight: mode=='sign' ? 'bold' : 'normal'}}>
           Sign
@@ -1412,29 +1412,29 @@ function Sign_message_screen({wallet}){
         </button>
       </div>
       {mode=='sign' && (
-        <div className="mt12">
+        <div className="mt16">
           <label>Address:</label>
           <input value={signAddr}
             onChange={e=>setSignAddr(e.target.value)}
             placeholder={netconf.network.bech32+'1...'}
-            className="field mt4 fs13 mono"
+            className="field mt4 small mono"
           />
-          <label className="block mt12">Message:</label>
+          <label className="block mt16">Message:</label>
           <textarea rows={4} value={message}
             onChange={e=>setMessage(e.target.value)}
             placeholder="Enter message to sign"
             className="field mt4"
           />
-          <button onClick={handleSign} className="mt8">Sign</button>
+          <button onClick={handleSign} className="mt8 btn_main">Sign</button>
           {signature && (
-            <div className="mt12">
+            <div className="mt16">
               <label>Signature:</label>
               <div onClick={()=>handleCopy(signature)}
-                className="code_box mt4 p8 fs13">
+                className="code_box mt4 small">
                 {signature}
               </div>
               {copied &&
-                <div className="mt4 fs13 green">
+                <div className="mt4 small ok">
                   Copied to clipboard
                 </div>
               }
@@ -1443,30 +1443,30 @@ function Sign_message_screen({wallet}){
         </div>
       )}
       {mode=='verify' && (
-        <div className="mt12">
+        <div className="mt16">
           <label>Address:</label>
           <input value={verifyAddr}
             onChange={e=>setVerifyAddr(e.target.value)}
             placeholder={netconf.network.bech32+'1...'}
-            className="field mt4 fs13 mono"
+            className="field mt4 small mono"
           />
-          <label className="block mt12">Message:</label>
+          <label className="block mt16">Message:</label>
           <textarea rows={4} value={verifyMsg}
             onChange={e=>setVerifyMsg(e.target.value)}
             placeholder="Enter the original message"
             className="field mt4"
           />
-          <label className="block mt12">Signature:</label>
+          <label className="block mt16">Signature:</label>
           <textarea rows={3} value={verifySig}
             onChange={e=>setVerifySig(e.target.value)}
             placeholder="Paste base64 signature"
-            className="field mt4 fs13 mono"
+            className="field mt4 small mono"
           />
-          <button onClick={handleVerify} className="mt8">Verify</button>
+          <button onClick={handleVerify} className="mt8 btn_main">Verify</button>
         </div>
       )}
       {result && (
-        <p className="mt8" style={{color: result.ok ? 'green' : 'red'}}>{result.msg}</p>
+        <p className="mt8" style={{color: result.ok ? 'var(--ok)' : 'var(--err)'}}>{result.msg}</p>
       )}
     </div>
   );
@@ -1556,16 +1556,16 @@ function Sign_psbt_screen({wallet}){
     return (
       <div className="form">
         <h3>Signed PSBT</h3>
-        <p className="fs13 muted">
+        <p className="small muted">
           Scan this QR with the watch-only wallet to broadcast.
         </p>
         <canvas ref={qrCanvasRef} className="block mt8" />
         <div onClick={handleCopySigned}
-          className="code_box code_box_scroll mt8 p8 fs11">
+          className="code_box code_box_scroll mt8 small">
           {signedHex}
         </div>
         {copied &&
-          <div className="mt4 fs13 green">
+          <div className="mt4 small ok">
             Copied to clipboard
           </div>
         }
@@ -1574,7 +1574,7 @@ function Sign_psbt_screen({wallet}){
   return (
     <div className="form">
       <h3>Sign PSBT</h3>
-      <p className="fs13 muted">
+      <p className="small muted">
         Scan or paste an unsigned PSBT to sign it with this wallet.
       </p>
       <div className="flex center between">
@@ -1588,10 +1588,10 @@ function Sign_psbt_screen({wallet}){
       <textarea rows={3} value={pasteInput}
         onChange={e=>setPasteInput(e.target.value)}
         placeholder="Scan or paste unsigned PSBT hex"
-        className="field mt4 fs11 mono"
+        className="field mt4 small mono"
       />
       <div className="mt8">
-        <button onClick={handleSign}
+        <button className="btn_main" onClick={handleSign}
           disabled={!pasteInput.trim()}>
           Sign
         </button>
@@ -1696,7 +1696,7 @@ function Mine_fund({wallet, value, start, onEarned}){
       {!successV && (
         <div className="mt8">
           {!on
-            ? <button onClick={mine_start}>▶ Start mining</button>
+            ? <button className="btn_main" onClick={mine_start}>▶ Start mining</button>
             : <button onClick={mine_stop}>⏹ Stop mining</button>
           }
         </div>
@@ -1757,7 +1757,7 @@ function Mine_progress({on, stats, symbol, successMsg, mode, status, err}){
   const reward = stats.reward || def.reward || 0;
   const win_time = stats.win_time || def.win_time || 0;
   return (
-    <div className="box mt12">
+    <div className="box mt16">
       <div className="rel">
         <div className="progress">
           <div className="progress_bar" style={{width: progress+'%'}} />
@@ -1769,9 +1769,9 @@ function Mine_progress({on, stats, symbol, successMsg, mode, status, err}){
         )}
       </div>
       {successMsg
-        ? <div className="mt6 fs13 ok">{successMsg}</div>
+        ? <div className="mt8 small ok">{successMsg}</div>
         : on && (
-          <div className="mt6 fs12 muted">
+          <div className="mt8 small muted">
             {mine_status_active(status)
               ? <>Mining… {(stats.hps||0).toLocaleString()} H/s</>
               : status}
@@ -1779,7 +1779,7 @@ function Mine_progress({on, stats, symbol, successMsg, mode, status, err}){
         )
       }
       {err && (
-        <div className="mt6 fs13 err">
+        <div className="mt8 small err">
           Last status: {err}
         </div>
       )}
@@ -1811,12 +1811,12 @@ function Mine_screen({wallet, start}){
   return (
     <div className="form">
       <h3>Mine for free</h3>
-      <button onClick={()=>toggle(wallet, mode)} className="mt8 fs16">
+      <button onClick={()=>toggle(wallet, mode)} className="mt8 btn_main">
         {on ? '⏹ Stop mining' : '▶ Start mining'}
       </button>
-      <div className="flex gap16 mt10 fs14">
+      <div className="row mt8">
         {['instant', 'solo'].map(m=>(
-          <label key={m} className="flex center gap6 pointer">
+          <label key={m} className="row center pointer">
             <input type="radio" name="mine_mode" value={m}
               checked={(on ? info.mode : mode)==m}
               onChange={()=>{
@@ -1832,21 +1832,21 @@ function Mine_screen({wallet, start}){
       </div>
       <Mine_progress on={on} stats={stats} symbol={symbol} mode={cur_mode}
         status={status} err={last_err} />
-      <table className="table mt16 fs14">
+      <table className="mt16">
         <tbody>
           <tr>
-            <td className="td_label">Mined</td>
+            <td className="td_key">Mined</td>
             <td><strong>
               <Amount sat={stats.win_v||0} signed symbol={symbol}/>
               {' '}({stats.win_n||0} wins)
             </strong></td>
           </tr>
           <tr>
-            <td className="td_label">Speed Hash/second</td>
+            <td className="td_key">Speed Hash/second</td>
             <td><strong>{hps.toLocaleString()+' H/s'}</strong></td>
           </tr>
           <tr>
-            <td className="td_label">Mined hashes</td>
+            <td className="td_key">Mined hashes</td>
             <td><strong>
               {(stats.total_h||0).toLocaleString()}
               {' / '}
@@ -1854,7 +1854,7 @@ function Mine_screen({wallet, start}){
             </strong></td>
           </tr>
           <tr>
-            <td className="td_label">Elapsed</td>
+            <td className="td_key">Elapsed</td>
             <td><strong>
               {fmt_duration(elapsed)}
               {' / '}
@@ -1862,7 +1862,7 @@ function Mine_screen({wallet, start}){
             </strong></td>
           </tr>
           <tr>
-            <td className="td_label">Expected earnings</td>
+            <td className="td_key">Expected earnings</td>
             <td><strong>
               <div>
                 Hour: <Amount sat={earn_hour} signed symbol={symbol}/>
@@ -1907,22 +1907,22 @@ function Mine_pool_screen({wallet}){
           balance: 50 {symbol}
         </div>
       )}
-      <button onClick={toggle} className="mt8 fs16">
+      <button onClick={toggle} className="mt8 btn_main">
         {on ? '⏹ Stop mining pool' : '▶ Start mining pool'}
       </button>
       <Mine_progress on={on} stats={stats} symbol={symbol} status={status}
         err={last_err} />
-      <table className="table mt16 fs14">
+      <table className="mt16">
         <tbody>
           <tr>
-            <td className="td_label">Blocks mined</td>
+            <td className="td_key">Blocks mined</td>
             <td><strong>{!stats.win_n ? '0' : (<>
               {''+stats.win_n} Blocks,{' '}
               <Amount sat={stats.win_v} signed symbol={symbol}/>
             </>)}</strong></td>
           </tr>
           <tr>
-            <td className="td_label">Payouts</td>
+            <td className="td_key">Payouts</td>
             <td><strong>
               {!stats.pay_n ? '0' : (<>
                 {''+stats.pay_n} TXs,{' '}
@@ -1931,7 +1931,7 @@ function Mine_pool_screen({wallet}){
             </strong></td>
           </tr>
           <tr>
-            <td className="td_label">Errors</td>
+            <td className="td_key">Errors</td>
             <td><strong>
               {!stats.submit_err_n ? '0' :
                 (<span className="err">
@@ -1941,11 +1941,11 @@ function Mine_pool_screen({wallet}){
             </strong></td>
           </tr>
           <tr>
-            <td className="td_label">Speed Hash/second</td>
+            <td className="td_key">Speed Hash/second</td>
             <td><strong>{hps.toLocaleString()+' H/s'}</strong></td>
           </tr>
           <tr>
-            <td className="td_label">Mined hashes</td>
+            <td className="td_key">Mined hashes</td>
             <td><strong>
               {(stats.total_h||0).toLocaleString()}
               {' / '}
@@ -1953,7 +1953,7 @@ function Mine_pool_screen({wallet}){
             </strong></td>
           </tr>
           <tr>
-            <td className="td_label">Elapsed</td>
+            <td className="td_key">Elapsed</td>
             <td><strong>
               {fmt_duration(elapsed)}
               {' / '}
@@ -1961,7 +1961,7 @@ function Mine_pool_screen({wallet}){
             </strong></td>
           </tr>
           <tr>
-            <td className="td_label">Expected earnings</td>
+            <td className="td_key">Expected earnings</td>
             <td><strong>
               <div>
                 Hour: <Amount sat={earn_hour} signed symbol={symbol}/>
@@ -1985,8 +1985,8 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
   const tx = kv_d._tx;
   const date = tx?.timestamp ? new Date(tx.timestamp*1000).toLocaleString()
     : null;
-  const statusColor = kv_d._kstatus=='confirmed' ? 'green' :
-    kv_d._kstatus=='receiving' ? '#f90' : '#c00';
+  const statusColor = kv_d._kstatus=='confirmed' ? 'var(--ok)' :
+    kv_d._kstatus=='receiving' ? 'var(--warn)' : 'var(--err)';
   const statusLabel = kv_d._kstatus=='confirmed' ? 'Confirmed' :
     kv_d._kstatus=='receiving' ? 'Unconfirmed' : 'Transfered';
   const [editing, setEditing] = useState(false);
@@ -2013,10 +2013,10 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
           ))}
         </div>
       ); })()}
-      <div className="mt12">
+      <div className="mt16">
         <div className="row center">
           <strong>Value:</strong>
-          {!editing && !isSpent && <button onClick={startEdit} className="fs12">Edit</button>}
+          {!editing && !isSpent && <button onClick={startEdit} className="btn_small">Edit</button>}
         </div>
         {editing ? (()=>{
           let jsonErr = null;
@@ -2026,25 +2026,25 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
               rows={5}
               value={editVal}
               onChange={e=>setEditVal(e.target.value)}
-              className="field mt4 fs13 mono" style={{borderColor: jsonErr ? '#c00' : undefined}}
+              className="field mt4 small mono" style={{borderColor: jsonErr ? 'var(--err)' : undefined}}
             />
             {jsonErr && (
-              <div className="mt2 fs12 err">{jsonErr}</div>
+              <div className="mt4 small err">{jsonErr}</div>
             )}
-            <div className="row mt6">
-              <button disabled={!!jsonErr}
+            <div className="row mt8">
+              <button className="btn_main" disabled={!!jsonErr}
                 onClick={()=>{ onEdit(editVal); setEditing(false); }}>Save</button>
               <button onClick={()=>setEditing(false)}>Cancel</button>
             </div>
           </>);
         })() : (
-          <div className="mt2 mono pre_wrap break_all">{json(kv_d.val)}</div>
+          <div className="mt4 mono pre_wrap break_all">{json(kv_d.val)}</div>
         )}
       </div>
       {tx && (<>
-        <div className="mt12">
+        <div className="mt16">
           {date && <strong>Date: {date} </strong>}
-          <span className="fs13" style={{color: statusColor}}>{statusLabel}</span>
+          <span className="small" style={{color: statusColor}}>{statusLabel}</span>
         </div>
         <div className="row mt8">
           {settings.ls.devtools && <button onClick={()=>onViewTx(tx)}>View Transaction</button>}
@@ -2098,19 +2098,19 @@ function Coin_screen({wallet, coin, onSend}){
   }
   const Row = ({label, val})=>(
     <tr>
-      <td className="psbt_key">{label}</td>
-      <td className="fs12 mono break_all">{val}</td>
+      <td className="td_key">{label}</td>
+      <td className="small mono break_all">{val}</td>
     </tr>
   );
   return (
-    <div className="p16">
-      <h3 className="mt0">Coin Details</h3>
-      <table className="w100 table">
+    <div className="box">
+      <h3 className="m0">Coin Details</h3>
+      <table className="w100">
         <tbody>
           <Row label="TX" val={txHash} />
           <Row label="Output index" val={voutIndex} />
           <Row label="Value" val={<Amount sat={value} symbol={netconf.symbol} />} />
-          <Row label="Status" val={isSpent ? 'Spent' : <span className="green">Unspent</span>} />
+          <Row label="Status" val={isSpent ? 'Spent' : <span className="ok">Unspent</span>} />
           {isSpent && spendingTx && <>
             <Row label="Spending TX" val={spendingTx} />
             <Row label="Spending input" val={spendingInputIdx} />
@@ -2165,21 +2165,21 @@ function Tx_info_screen({tx, wallet, walletAddrs, onViewCoin}){
           </a>
         )}
       </div>
-      <div className="mt2 fs13 mono break_all">
+      <div className="mt4 small mono break_all">
         {tx.tx_hash}
       </div>
       {tx._vtx && (<>
         <h4 className="mt16">Inputs</h4>
         {(tx._vtx.vin||[]).map((vin, i)=>{
           if (!vin.txid)
-            return <div key={i} className="fs12 dim">Coinbase</div>;
+            return <div key={i} className="small muted">Coinbase</div>;
           const addr = vin._prevVout ? voutAddr(vin._prevVout) : '?';
           const value = vin._prevVout ? Math.round(vin._prevVout.value*1e8) : null;
           const ours = walletAddrs.has(addr);
-          const color = ours ? '#c00' : 'inherit';
+          const color = ours ? 'var(--err)' : 'inherit';
           return (
-            <div key={i} className="mt3">
-              <div className="fs12 mono" style={{color}}>
+            <div key={i} className="mt4">
+              <div className="small mono" style={{color}}>
                 {addr}{value!==null && <> <Amount sat={-value} symbol={symbol} signed /></>}{ours && ' ← yours'}
               </div>
               {(vin._prevVout?.lif_kv||[]).map((kv, j)=>(
@@ -2188,18 +2188,18 @@ function Tx_info_screen({tx, wallet, walletAddrs, onViewCoin}){
             </div>
           );
         })}
-        <h4 className="mt12">Outputs</h4>
+        <h4 className="mt16">Outputs</h4>
         {(tx._vtx.vout||[]).map((vout, i)=>{
           const addr = voutAddr(vout);
           const value = Math.round(vout.value*1e8);
           const ours = walletAddrs.has(addr);
-          const color = ours ? 'green' : 'inherit';
+          const color = ours ? 'var(--ok)' : 'inherit';
           return (
-            <div key={i} className="mt3">
-              <div className="fs12 mono" style={{color}}>
+            <div key={i} className="mt4">
+              <div className="small mono" style={{color}}>
                 {addr} <Amount sat={value} symbol={symbol} signed />{ours && (
                   <span
-                    className="ml4 underline pointer"
+                    className="ml4 link"
                     onClick={()=>onViewCoin?.({txHash: tx.tx_hash, voutIndex: i,
                       value, address: addr})}
                   > ← yours</span>
@@ -2260,8 +2260,8 @@ const AMOUNT_MODES = ['usd', 'coin'];
 function Amount({sat, symbol, signed, cost}){
   const {mode, set_mode} = useContext(Amount_context);
   const sign = !signed ? null : sat>0 ? '' : sat<0 ? '-' : '';
-  const color = cost ? '#c00' :
-    !signed ? null : sat>0 ? 'green' : sat<0 ? '#c00' : null;
+  const color = cost ? 'var(--err)' :
+    !signed ? null : sat>0 ? 'var(--ok)' : sat<0 ? 'var(--err)' : null;
   const next_mode = e=>{
     e.stopPropagation();
     set_mode(AMOUNT_MODES[(AMOUNT_MODES.indexOf(mode)+1)%AMOUNT_MODES.length]);
@@ -2286,8 +2286,8 @@ function Amount({sat, symbol, signed, cost}){
     const sig = dec.replace(/0+$/, '');
     const zeros = dec.slice(sig.length);
     content = <>{sign}{int}{!sig.length
-      ? <span className="faint">.{zeros}</span>
-      : <>.{sig}{zeros && <span className="faint">{zeros}</span>}</>
+      ? <span className="muted">.{zeros}</span>
+      : <>.{sig}{zeros && <span className="muted">{zeros}</span>}</>
     }{sym}</>;
   }
   return (
@@ -2301,10 +2301,10 @@ function Amount({sat, symbol, signed, cost}){
 function Balance_available({bal, symbol, cost}){
   const insufficient = cost!=null && bal<cost;
   return (
-    <div className="mt4 fs13 muted">
+    <div className="mt4 small muted">
       Balance: <Amount sat={bal} symbol={symbol} signed />
       {insufficient &&
-        <div className="mt2 fs12 red">
+        <div className="mt4 small err">
           Insufficient balance
         </div>
       }
@@ -2320,10 +2320,10 @@ function Balance_and_mine({wallet, cost, onSufficient}){
   const insufficient = bal < cost;
   useEffect(()=>{ onSufficient?.(!insufficient); }, [insufficient]);
   return (
-    <div className="mt4 fs13 muted">
+    <div className="mt4 small muted">
       Balance: <Amount sat={bal} symbol={symbol} signed />
       {insufficient &&
-        <div className="mt2 fs12 red">
+        <div className="mt4 small err">
           Insufficient balance
         </div>
       }
@@ -2336,7 +2336,7 @@ function Fee_field({value, onChange, netconf}){
   const symbol = netconf.symbol;
   const [editing, setEditing] = useState(false);
   return (
-    <div className="flex center gap6 mt8 fs13">
+    <div className="row center mt8 small">
       <span className="muted">Fee:</span>
       {editing ? (
         <Amount_field value={value} onChange={onChange} symbol={symbol} min={1} autoFocus
@@ -2397,19 +2397,19 @@ function Addr_field({value, onChange, netconf, onValid, placeholder='Recipient a
   }, [scanning]);
   return (
     <div>
-      <div className="flex gap4 mt8">
+      <div className="row mt8">
         <input
           placeholder={placeholder}
           value={value}
           onChange={e=>onChange(e.target.value.trim())}
-          className="flex1 bbox" style={{...(err && {borderColor: 'red'})}}
+          className="flex1" style={{...(err && {borderColor: 'var(--err)'})}}
         />
         <button onClick={startScan} title="Scan QR code"
           className="btn_icon noshrink">
           <img src={import.meta.resolve('./qrcode.svg')} className="icon20" />
         </button>
       </div>
-      {err && <div className="mt2 fs12 red">{err}</div>}
+      {err && <div className="mt4 small err">{err}</div>}
       {scanning && (
         <div className="overlay">
           <video ref={videoRef} autoPlay playsInline
@@ -2478,7 +2478,7 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
   };
   return (
     <div className="mt8">
-      <div className="flex center gap6">
+      <div className="row center">
         <input
           type="text"
           placeholder={placeholder}
@@ -2486,14 +2486,14 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
           onChange={e=>handle_change(e.target.value)}
           onBlur={handle_blur}
           autoFocus={autoFocus}
-          className="flex1 bbox" style={{...(!valid && str && {borderColor: 'red'})}}
+          className="flex1" style={{...(!valid && str && {borderColor: 'var(--err)'})}}
         />
         <span onClick={next_mode}
-          className="toggle amount_mode fs13 mono nowrap">
+          className="toggle amount_mode small mono nowrap">
           {unit_label}
         </span>
       </div>
-      {!valid && str && <div className="mt2 fs12 red">Invalid amount</div>}
+      {!valid && str && <div className="mt4 small err">Invalid amount</div>}
     </div>
   );
 }
@@ -2632,20 +2632,20 @@ function Send_screen({wallet, onSent}){
     return (
       <div className="form">
         <h3>Unsigned PSBT</h3>
-        <p className="fs13 muted">
+        <p className="small muted">
           Scan this QR with a signing wallet, then scan the signed PSBT back.
         </p>
         <canvas ref={qrCanvasRef} className="block mt8" />
         <div onClick={handleCopyPsbt}
-          className="code_box code_box_scroll mt8 p8 fs11">
+          className="code_box code_box_scroll mt8 small">
           {psbtHex}
         </div>
         {copied &&
-          <div className="mt4 fs13 green">
+          <div className="mt4 small ok">
             Copied to clipboard
           </div>
         }
-        <div className="mt12">
+        <div className="mt16">
           <div className="flex center between">
             <label>Signed PSBT:</label>
             <button onClick={startScanSigned} title="Scan QR code"
@@ -2657,10 +2657,10 @@ function Send_screen({wallet, onSent}){
           <textarea rows={3} value={pasteInput}
             onChange={e=>setPasteInput(e.target.value)}
             placeholder="Scan or paste signed PSBT hex"
-            className="field mt4 fs11 mono"
+            className="field mt4 small mono"
           />
           <div className="row mt8">
-            <button onClick={handleBroadcast}
+            <button className="btn_main" onClick={handleBroadcast}
               disabled={sending||!pasteInput.trim()}>
               {sending ? 'Broadcasting…' : 'Broadcast'}
             </button>
@@ -2680,22 +2680,22 @@ function Send_screen({wallet, onSent}){
       </div>
     );
   return (
-    <div className="form_narrow">
+    <div className="form">
       <h3>Send {symbol}{is_watch ? ' (PSBT)' : ''}</h3>
       <div className="row center">
         <Balance_available bal={bal} symbol={symbol} cost={amountSat+fee} />
-        <button onClick={handleSendAll} className="fs12 nowrap">Send all funds</button>
+        <button onClick={handleSendAll} className="btn_small nowrap">Send all funds</button>
       </div>
       <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
       <Amount_field value={amountSat} onChange={setAmountSat} symbol={symbol} onValid={v=>setValid('amount',v)} min={1} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
       {is_watch
         ? <button onClick={handleCreatePsbt} disabled={sending||!isValid}
-            className="mt8">
+            className="mt8 btn_main">
             Create PSBT
           </button>
         : <button onClick={handleSend} disabled={sending||!isValid}
-            className="mt8">
+            className="mt8 btn_main">
             {sending ? 'Sending…' : 'Send'}
           </button>
       }
@@ -2759,18 +2759,18 @@ function Send_coin_screen({wallet, coin, onSent}){
   };
   const symbol = netconf.symbol;
   return (
-    <div className="form_narrow">
+    <div className="form">
       <h3>Send {symbol}</h3>
-      <div className="mt4 fs13 muted">
+      <div className="mt4 small muted">
         Coin value: <Amount sat={coin.value} symbol={symbol} />
         {!coinOk && (
-          <div className="mt2 fs12 red">Insufficient coin value</div>
+          <div className="mt4 small err">Insufficient coin value</div>
         )}
       </div>
       <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
       <Amount_field value={amountSat} onChange={setAmountSat} symbol={symbol} onValid={v=>setValid('amount',v)} min={1} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <button onClick={handleSend} disabled={sending||!isValid} className="mt8">
+      <button onClick={handleSend} disabled={sending||!isValid} className="mt8 btn_main">
         {sending ? 'Sending…' : 'Send'}
       </button>
     </div>
@@ -2794,22 +2794,22 @@ function Wallet_backup({wallet, onUpdate, onCancel, force}){
   const handle_continue = ()=>{ onUpdate({backup_date: Date.now()}); setDone(true); onCancel?.(); };
   const handle_forgot = ()=>{ setPhase('show'); setInput(''); };
   return (
-    <div className="box_warn mt16">
+    <div className="box box_warn mt16">
       <div className="mb8 bold">Export/Backup your wallet seed words:</div>
       <textarea
         rows={4}
         readOnly
         value={phase=='show' ? mnemonic : hidden}
-        className="field bg_light fs13 mono"
+        className="field small mono"
       />
       {!!wallet.ls.passphrase && (
-        <div className="mt10">
-          <div className="mb4 bold">Passphrase:</div>
+        <div className="mt8">
+          <div className="mb8 bold">Passphrase:</div>
           <input
             type="text"
             readOnly
             value={wallet.ls.passphrase}
-            className="field bg_light fs13 mono"
+            className="field small mono"
           />
         </div>
       )}
@@ -2825,17 +2825,17 @@ function Wallet_backup({wallet, onUpdate, onCancel, force}){
             <button onClick={handle_forgot}>I forgot the seed words</button>
             {onCancel && <button onClick={onCancel}>Cancel</button>}
           </div>
-          <div className="mt12">
+          <div className="mt16">
             <label>Re-enter your seed words from your backup:</label>
             <textarea
               rows={4}
               value={input}
               onChange={e=>setInput(e.target.value)}
               placeholder="Type your seed words here"
-              className="field mt4 fs13 mono"
+              className="field mt4 small mono"
             />
           </div>
-          <button className="mt8" disabled={!words_match} onClick={handle_continue}>
+          <button className="mt8 btn_main" disabled={!words_match} onClick={handle_continue}>
             Continue
           </button>
         </>
@@ -2903,27 +2903,27 @@ function Domain_name_field({netconf, name, setName, onStatus}){
   }, [name]);
   useEffect(()=>{ onStatus?.(status); }, [status]);
   const msg = (color, text)=>
-    <div className="mt3 fs12" style={{color}}>{text}</div>;
+    <div className="mt4 small" style={{color}}>{text}</div>;
   return (
-    <div className="mt12">
+    <div className="mt16">
       <label>Domain name:</label>
-      <div className="flex center mt4 fs13 mono">
+      <div className="row center mt4 mono">
         <span>https://</span>
         <input
           placeholder="your-domain"
           value={name}
           onChange={e=>setName(e.target.value.trim().toLowerCase())}
-          className="flex1 minw0 bbox mx4 fs13 mono"
+          className="flex1 small mono"
         />
         <span>{domain_ending()}</span>
       </div>
-      {status=='invalid' && msg('#c00', 'Invalid domain name')}
-      {status=='checking' && msg('#aaa', 'Checking availability...')}
-      {status=='available' && msg('green', 'Domain is available')}
-      {status=='taken' && msg('#c00', <>Domain is taken - <a
+      {status=='invalid' && msg('var(--err)', 'Invalid domain name')}
+      {status=='checking' && msg('var(--muted)', 'Checking availability...')}
+      {status=='available' && msg('var(--ok)', 'Domain is available')}
+      {status=='taken' && msg('var(--err)', <>Domain is taken - <a
         href={'https://whois'+domain_ending()+'/?q='+name+domain_ending()}
         target="_blank" rel="noopener">who holds it?</a></>)}
-      {status=='error' && msg('#c00', 'Cannot check the domain: '+error)}
+      {status=='error' && msg('var(--err)', 'Cannot check the domain: '+error)}
     </div>
   );
 }
@@ -2937,16 +2937,16 @@ function Webapp_src_field({webapp, set_webapp, onStatus}){
   const status = !webapp ? null : webapp_valid(webapp) ? 'valid' : 'invalid';
   useEffect(()=>{ onStatus?.(status); }, [status]);
   return (
-    <div className="mt12">
+    <div className="mt16">
       <label>Website source code (npm, github, gitlab):</label>
       <input
         placeholder="git://github.com/lif-zone/lif-basic or npm:lif-basic"
         value={webapp}
         onChange={e=>set_webapp(e.target.value.trim())}
-        className="field mt4 fs13 mono"
+        className="field mt4 small mono"
       />
       {status=='invalid' &&
-        <div className="mt3 fs12 err">
+        <div className="mt4 small err">
           Invalid website source</div>}
     </div>
   );
@@ -3013,7 +3013,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       <button onClick={handle_add}
         disabled={sending||!isValid||!name||nameStatus=='taken'||
           nameStatus=='invalid'||webappStatus!='valid'}
-        className="mt12">
+        className="mt16 btn_main">
         {sending ? 'Registering…' : 'Register'}
       </button>
     </div>
@@ -3079,19 +3079,19 @@ function Kv_add_raw_screen({wallet, onSent}){
   return (
     <div className="form">
       <h3>Write Key/Value</h3>
-      <div className="mt12">
+      <div className="mt16">
         <label>Key:</label>
         <input
           placeholder="e.g. dns/myname"
           value={kv_key}
           onChange={e=>set_kv_key(e.target.value.trim())}
-          className="field mt4 fs13 mono"
+          className="field mt4 small mono"
         />
-        {nameStatus=='checking' && <div className="mt3 fs12 faint">Checking…</div>}
-        {nameStatus=='available' && <div className="mt3 fs12 green">Available</div>}
-        {nameStatus=='taken' && <div className="mt3 fs12 err">Already taken</div>}
+        {nameStatus=='checking' && <div className="mt4 small muted">Checking…</div>}
+        {nameStatus=='available' && <div className="mt4 small ok">Available</div>}
+        {nameStatus=='taken' && <div className="mt4 small err">Already taken</div>}
       </div>
-      <div className="mt12">
+      <div className="mt16">
         <label>Value:</label>
         <textarea
           rows={5}
@@ -3104,13 +3104,13 @@ function Kv_add_raw_screen({wallet, onSent}){
               setValError(false);
             } catch { setValError(true); }
           }}
-          className="field mt4 fs13 mono"
+          className="field mt4 small mono"
         />
-        {valError && <div className="mt3 fs12 err">Invalid JSON</div>}
+        {valError && <div className="mt4 small err">Invalid JSON</div>}
       </div>
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
-      <button onClick={handle_add} disabled={sending||!isValid||nameStatus=='taken'||valError} className="mt12">
+      <button onClick={handle_add} disabled={sending||!isValid||nameStatus=='taken'||valError} className="mt16 btn_main">
         {sending ? 'Sending…' : 'Send'}
       </button>
     </div>
@@ -3154,15 +3154,15 @@ function Kv_send_screen({wallet, kv_d, onSent}){
   };
 
   return (
-    <div className="form_narrow">
+    <div className="form">
       <h3>Transfer Name</h3>
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
-      <div className="mt8 fs13 muted">
+      <div className="mt8 small muted">
         Transferring: <span className="mono">{kv_d.key}</span>
       </div>
       <Addr_field value={toAddress} onChange={setToAddress} netconf={netconf} onValid={v=>setValid('addr',v)} />
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <button onClick={handleTransfer} disabled={sending||!isValid} className="mt8">
+      <button onClick={handleTransfer} disabled={sending||!isValid} className="mt8 btn_main">
         {sending ? 'Transferring…' : 'Transfer'}
       </button>
     </div>
@@ -3202,17 +3202,17 @@ function Kv_edit_screen({wallet, kv_d, onSent}){
   };
 
   return (
-    <div className="form_narrow">
+    <div className="form">
       <h3>Edit Domain Name</h3>
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
-      <div className="mt8 fs13 muted">
+      <div className="mt8 small muted">
         Name: <span className="mono">{kv_d.key}</span>
       </div>
-      <div className="mt8 fs13 muted">
+      <div className="mt8 small muted">
         New value: <span className="mono">{kv_d.val}</span>
       </div>
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
-      <button onClick={handleSave} disabled={sending||!isValid} className="mt12">
+      <button onClick={handleSave} disabled={sending||!isValid} className="mt16 btn_main">
         {sending ? 'Saving…' : 'Save'}
       </button>
     </div>
@@ -3290,7 +3290,7 @@ function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
       <button onClick={handle_add}
         disabled={sending||!isValid||!name||nameStatus=='taken'||
           nameStatus=='invalid'||webappStatus!='valid'}
-        className="mt12">
+        className="mt16 btn_main">
         {sending ? 'Registering…' : 'Register'}
       </button>
     </div>
@@ -3341,34 +3341,34 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
     setLocateResult(result||'not_found');
   };
   return (
-    <div className="maxw520">
+    <div className="narrow">
       <h2>Settings</h2>
       <h3 className="mt16">ElectrumX Servers</h3>
-      <p className="mt4 fs13 muted">
+      <p className="mt4 small muted">
         Configure the ElectrumX server URL for each network.
       </p>
       {OE(netconfs).filter(([key])=>(devtools&&settings.ls.show_testnet)||!netconfs[key]?.test).map(([key, nc])=>(
-        <div key={key} className="mt14">
+        <div key={key} className="mt16">
           <label className="bold">{nc.name}:</label>
-          <div className="flex gap6 mt4">
+          <div className="row mt4">
             <input
               value={electrum[key]}
               onChange={e=>set_electrum(v=>({...v, [key]: e.target.value}))}
-              className="flex1 bbox fs12 mono"
+              className="flex1 small mono"
             />
-            <button onClick={()=>handleReset(key)} title="Reset to default">↺</button>
+            <button className="btn_round" onClick={()=>handleReset(key)} title="Reset to default">↺</button>
           </div>
         </div>
       ))}
-      <button onClick={handleSave} className="mt20">Save Settings</button>
-      <h3 className="mt28">Locate Address</h3>
-      <div className="flex gap6 mt4">
+      <button onClick={handleSave} className="mt24 btn_main">Save Settings</button>
+      <h3 className="mt24">Locate Address</h3>
+      <div className="row mt4">
         <input
           value={locateAddr}
           onChange={e=>{ setLocateAddr(e.target.value); setLocateResult(null); }}
           onKeyDown={e=>e.key=='Enter' && handleLocate()}
           placeholder="bc1… lif1… or txid"
-          className="flex1 bbox fs12 mono"
+          className="flex1 small mono"
         />
         <button onClick={handleLocate}>Find</button>
       </div>
@@ -3386,7 +3386,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           </span>
           {!locateResult.txs.length && ' — no transactions yet'}
           {locateResult.addrInfo && (
-            <div className="mt3 fs12 mono muted">
+            <div className="mt4 small mono muted">
               {(()=>{
                 const {wallet, addrInfo} = locateResult;
                 const ap = wallet.ls.derivPath || hd_path_def(wallet.netconf);
@@ -3398,7 +3398,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
             <div key={i} className="mt4">
               <span
                 onClick={()=>onLocateAddr(locateResult.wallet.ls.id, tx, locateResult.walletAddrs)}
-                className="link fs12 mono"
+                className="link small mono"
               >
                 {tx.tx_hash}
               </span>
@@ -3406,7 +3406,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           ))}
         </div>
       )}
-      <div className="mt28">
+      <div className="mt24">
         <label className="row center pointer">
           <input
             type="radio"
@@ -3432,7 +3432,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           location.reload();
         }}>Clear cache - force refresh</button>
       </div>
-      <div className="mt12">
+      <div className="mt16">
         <label className="row center pointer">
           <input
             type="checkbox"
@@ -3442,7 +3442,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           Enable Developer Tools
         </label>
         {devtools && (
-          <button onClick={onDevtools} className="mt10">Developer Tools</button>
+          <button onClick={onDevtools} className="mt8">Developer Tools</button>
         )}
       </div>
     </div>
@@ -3493,15 +3493,15 @@ function Devtools_screen({onCacheClear, onBack}){
   const handle_reset_mempool = async()=>handle_lifnode_post('/reset_mempool');
   const handle_mine_block = async()=>handle_lifnode_post('/mine');
   return (
-    <div className="maxw520">
+    <div className="narrow">
       <h2>Developer Tools</h2>
       <div className="mt16">
         <button onClick={onCacheClear}>Clear Cache</button>
-        <p className="mt6 fs13 muted">
+        <p className="mt8 small muted">
           Clears all cached wallet data and re-fetches from Electrum.
         </p>
       </div>
-      <div className="mt28">
+      <div className="mt24">
         <label className="row center pointer">
           <input
             type="checkbox"
@@ -3511,7 +3511,7 @@ function Devtools_screen({onCacheClear, onBack}){
           Enable tLIF tBTC testnet
         </label>
       </div>
-      <div className="mt28">
+      <div className="mt24">
         <label className="row center pointer">
           <input
             type="checkbox"
@@ -3521,27 +3521,27 @@ function Devtools_screen({onCacheClear, onBack}){
           Test real world target (10min hashing at 6.6M H/s)
         </label>
       </div>
-      <div className="mt28">
-        <label className="block mb4">
+      <div className="mt24">
+        <label className="block mb8">
           Slave test options (slave alt:xx remote):
         </label>
         <input
           value={mine_slave}
           onChange={e=>on_mine_slave_toggle(e.target.value)}
           placeholder=""
-          className="w100 bbox"
+          className="w100"
         />
       </div>
-      <div className="mt20">
+      <div className="mt24">
         <label className="bold">Lifcoin Server:</label>
-        <div className="flex gap6 mt4">
+        <div className="row mt4">
           <input
             value={lifServer}
             onChange={e=>handleServerChange(e.target.value)}
             placeholder={LIF_SERVER_DEF}
-            className="flex1 bbox fs12 mono"
+            className="flex1 small mono"
           />
-          <button onClick={()=>handleServerChange(LIF_SERVER_DEF)} title="Reset to default">↺</button>
+          <button className="btn_round" onClick={()=>handleServerChange(LIF_SERVER_DEF)} title="Reset to default">↺</button>
         </div>
       </div>
       <div className="row mt16">
