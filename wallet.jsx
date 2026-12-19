@@ -2814,8 +2814,9 @@ function Kv_add_raw_screen({wallet, nav}){
 // KV Name Transfer Screen
 function Kv_send_screen({wallet, kv_d, nav}){
   const form = useForm({to: ''});
-  // without an address yet: to the wallet itself, for the fee
-  const saddr_to = form.v.to||wallet.c.changeAddrInfo.address;
+  // without a valid address yet: to the wallet itself, for the fee
+  const saddr_to = addr_valid(wallet.network, form.v.to) ? form.v.to :
+    wallet.c.changeAddrInfo.address;
   return (
     <Tx_form wallet={wallet} nav={nav} form={form} title="Transfer Name"
       build={fee=>kv_tx_send({wallet, kv_d, saddr_to, fee})}

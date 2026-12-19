@@ -2548,3 +2548,16 @@ wallet.jsx:
   fields, reload stays, Back to the wallet), and a real registration of a
   claude-test domain by link.
 ---
+USER:
+run the real tests of the four send screens - with tiny value
+
+CLAUDE:
+wallet.jsx Kv_send_screen: the fee is calculated with the typed address
+only when it is valid (else with the wallet's own address). Since the
+useForm commit a half-typed address crashed the screen ("has no matching
+Script"): the fee was calculated again on every change of the address.
+Checked by real runs from the test wallet: Send coin, Write Key/Value,
+Transfer Name (after the fix), Edit Domain Name (the first try was
+rejected by the server with "insufficient priority"; two more tries with
+the same fee went through).
+---
