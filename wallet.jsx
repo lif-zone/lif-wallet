@@ -338,12 +338,12 @@ function path_init(){
 // name and a wallet). A screen of a transaction, a coin or a domain has
 // the url of its wallet
 function path_url(path){
-  let {name, args} = path.findLast(p=>p.name=='wallet_get_domain' ||
+  let {name, args} = path.findLast(p=>p.args.domain!=null ||
     Object.keys(p.args).every(k=>k=='wallet_id'));
   let q = new URLSearchParams();
   // the app is at the path before /get_domain or /mine
   let url = location.pathname.replace(/\/(get_domain|mine)$/, '/');
-  if (name=='wallet_get_domain'){
+  if (args.domain!=null){
     url = url.replace(/[^\/]*$/, 'get_domain');
     if (args.domain)
       q.set('domain', args.domain);
@@ -942,7 +942,7 @@ function Wallet_screen({wallet, nav}){
         <button onClick={()=>nav.go('wallet_receive')}>Receive</button>
         {!is_watch && <button onClick={()=>nav.go('wallet_send')}>Send</button>}
         {wallet.ls.type=='zpub' && <button onClick={()=>nav.go('wallet_send')}>Send (PSBT)</button>}
-        {!is_watch && netconf.lif_kv && <button onClick={()=>nav.go('wallet_kv_add')}>Get Domain Name</button>}
+        {!is_watch && netconf.lif_kv && <button onClick={()=>nav.go('wallet_get_domain')}>Get Domain Name</button>}
         {!is_watch && netconf.lif_kv && settings.ls.advanced && <button onClick={()=>nav.go('wallet_kv_add_raw')}>Get Key/Val</button>}
         {!is_watch && netconf.lif_kv && <button onClick={onMine}>Mine</button>}
         {!is_watch && netconf.lif_kv && settings.ls.advanced && <button onClick={onMinePool}>Mining pool</button>}
@@ -2759,25 +2759,6 @@ function Webapp_src_field({value, onChange, onValid}){
   );
 }
 
-// DNS Domain registration screen (simplified: key=dns/<name>, val={webapp:...})
-function Kv_add_screen({wallet, nav}){
-  const form = useForm({name: '', webapp: ''});
-  const {name, webapp} = form.v;
-  return (
-    <Tx_form wallet={wallet} nav={nav} form={form} title="Register Domain"
-      valid={wallet_backed_up(wallet)}
-      build={fee=>kv_tx_add({wallet, key: 'dns/'+name,
-        val: JSON.stringify({webapp}), fee})}
-      sent="Domain registration sent!" text="Register" busy="Registering…">
-      <Domain_name_field {...form.field('name')} netconf={wallet.netconf} />
-      <Webapp_src_field {...form.field('webapp')} />
-      {wallet.ls.mnemonic &&
-        <Wallet_backup wallet={wallet} />
-      }
-    </Tx_form>
-  );
-}
-
 // Raw KV add screen (devtools)
 function Kv_add_raw_screen({wallet, nav}){
   const {netconf} = wallet;
@@ -2876,29 +2857,23 @@ function sub_dns(hostname){
   return h.slice(sub_idx).reverse().join('.');
 }
 
+// the domain registration screen: key dns/NAME, value {webapp: SRC}.
+// domain, webapp: of a /get_domain link
 function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
   const form = useForm({name: sub_dns(domain).toLowerCase(), webapp: _webapp});
   const {name, webapp} = form.v;
-  const {sending, send} = useSend(wallet, nav);
-  const build = fee=>kv_tx_add({wallet, key: 'dns/'+name,
-    val: JSON.stringify({webapp}), fee});
-  const fee = useMemo(()=>build().fee, [form.v]);
   return (
-    <Screen title="Get Domain">
-      <div>Cost: <Amount sat={fee} symbol={wallet.netconf.symbol} cost /></div>
-      <Balance_and_mine wallet={wallet} cost={fee}
-        onSufficient={form.field('bal').onValid} />
+    <Tx_form wallet={wallet} nav={nav} form={form} title="Get Domain Name"
+      valid={wallet_backed_up(wallet)}
+      build={fee=>kv_tx_add({wallet, key: 'dns/'+name,
+        val: JSON.stringify({webapp}), fee})}
+      sent="Domain registration sent!" text="Register" busy="Registering…">
       <Domain_name_field {...form.field('name')} netconf={wallet.netconf} />
       <Webapp_src_field {...form.field('webapp')} />
       {wallet.ls.mnemonic &&
         <Wallet_backup wallet={wallet} />
       }
-      <Send_button
-        onClick={()=>send(()=>build(fee), 'Domain registration sent!')}
-        sending={sending} disabled={!form.valid||!wallet_backed_up(wallet)}
-        text="Register"
-        busy="Registering…" />
-    </Screen>
+    </Tx_form>
   );
 }
 
@@ -3267,7 +3242,6 @@ const screens = {
   wallet_sign_message: Sign_message_screen,
   wallet_sign_psbt: Sign_psbt_screen,
   wallet_get_domain: Get_domain_screen,
-  wallet_kv_add: Kv_add_screen,
   wallet_kv_add_raw: Kv_add_raw_screen,
   wallet_mine: Mine_screen,
   wallet_mine_pool: Mine_pool_screen,

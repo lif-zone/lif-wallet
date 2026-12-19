@@ -2530,3 +2530,21 @@ wallet.jsx:
   with Register off; wrong words keep Continue off; the right words and
   Continue remove the box and turn Register on, also after a reload.
 ---
+USER:
+merge the two domain screens, with the send-screen order, pencil on both
+
+CLAUDE:
+wallet.jsx:
+- one domain screen: Get_domain_screen, on Tx_form, title "Get Domain
+  Name": the fields, the backup box, the fee (with the edit pencil), the
+  balance with the mining box, Register. Kv_add_screen and the screen name
+  wallet_kv_add removed; the "Get Domain Name" button of the wallet opens
+  wallet_get_domain.
+- path_url(): the /get_domain url is of a screen opened by a link (args
+  with domain); opened by the wallet button it has the url of its wallet
+  (?screen=wallet_get_domain&wallet=ID).
+- 3290 -> 3267 lines.
+- checked: by link (fields filled, url kept), by the wallet button (empty
+  fields, reload stays, Back to the wallet), and a real registration of a
+  claude-test domain by link.
+---
