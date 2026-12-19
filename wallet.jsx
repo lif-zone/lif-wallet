@@ -306,44 +306,105 @@ function wallet_set(wallet, changes){
 // Navigation
 // path: the screens from home to the current one: [{name, args}].
 // args.wallet_id, the wallet of a screen, is carried on to the next screen.
+// The browser history has one entry per screen of the path, so the Back of
+// the browser is the Back of the header.
 function path_init(){
   ensure_lif_wallet();
   let path = [{name: 'home', args: {}}];
   let params = new URL(location.href).searchParams;
-  let domain = params.get('get_domain');
-  if (!domain && !params.has('mine'))
+  let domain = params.get('get_domain'), name = params.get('screen');
+  let wallet_id = params.get('wallet');
+  if (domain || params.has('mine')){
+    wallet_id = select_lif_wallet();
+    name = domain ? 'wallet_get_domain' : 'wallet_mine';
+  } else if (!screens[name] || screens_args.includes(name) ||
+    !wallet_get(wallet_id)==!screens_no_wallet.includes(name))
     return path;
-  let wallet_id = select_lif_wallet();
-  path.push({name: 'wallet_info', args: {wallet_id}});
-  if (domain){
-    // ?webapp=: the website source the domain is asked for
-    path.push({name: 'wallet_get_domain', args: {wallet_id, domain,
-      webapp: params.get('webapp')||''}});
-  } else
-    path.push({name: 'wallet_mine', args: {wallet_id}});
+  if (wallet_id)
+    path.push({name: 'wallet_info', args: {wallet_id}});
+  if (name==path[path.length-1].name)
+    return path;
+  // ?webapp=: the website source the domain is asked for
+  path.push({name, args: domain ? {wallet_id, domain,
+    webapp: params.get('webapp')||''} : {wallet_id}});
   return path;
+}
+
+// the url of a path: of its last screen that a url can tell (a screen
+// name and a wallet). A screen of a transaction, a coin or a domain has
+// the url of its wallet
+function path_url(path){
+  let {name, args} = path.findLast(p=>p.name=='wallet_get_domain' ||
+    Object.keys(p.args).every(k=>k=='wallet_id'));
+  let q = new URLSearchParams();
+  if (name=='wallet_get_domain'){
+    q.set('get_domain', args.domain);
+    if (args.webapp)
+      q.set('webapp', args.webapp);
+  } else if (name!='home'){
+    q.set('screen', name);
+    if (args.wallet_id)
+      q.set('wallet', args.wallet_id);
+  }
+  q = q.toString();
+  return location.pathname+(q ? '?'+q : '');
+}
+
+// the path of each history entry of this page load, by history.state.nav
+const nav_paths = {}, nav_load = Date.now();
+let nav_n = 0;
+function history_set(fn, path){
+  let nav = nav_load+'-'+(++nav_n);
+  nav_paths[nav] = path;
+  history[fn]({nav}, '', path_url(path));
 }
 
 function useNav(){
   const [path, set_path] = useState(path_init);
+  const path_ref = useRef(path);
+  const show = path=>{
+    path_ref.current = path;
+    set_path(path);
+  };
+  useEffect(()=>{
+    for (let i=1; i<=path.length; i++)
+      history_set(i==1 ? 'replaceState' : 'pushState', path.slice(0, i));
+    // Back/Forward of the browser. An entry of before a reload: by its url
+    let on_pop = e=>{
+      let path = nav_paths[e.state?.nav];
+      if (!path)
+        history_set('replaceState', path = path_init());
+      show(path);
+    };
+    window.addEventListener('popstate', on_pop);
+    return ()=>window.removeEventListener('popstate', on_pop);
+  }, []);
+  const next = (path, name, args)=>
+    [...path, {name, args: {wallet_id: path.at(-1)?.args.wallet_id, ...args}}];
   const nav = useMemo(()=>({
     // open a screen. One that is already on the path: return to it
     go(name, args){
-      set_path(path=>{
-        let i = path.findIndex(p=>p.name==name);
-        if (i>=0){
-          return [...path.slice(0, i),
-            {name, args: {...path[i].args, ...args}}];
-        }
-        let {wallet_id} = path[path.length-1].args;
-        return [...path, {name, args: {wallet_id, ...args}}];
-      });
+      let path = path_ref.current, i = path.findIndex(p=>p.name==name);
+      if (i==path.length-1)
+        return;
+      if (i>=0)
+        return void history.go(i+1-path.length);
+      history_set('pushState', path = next(path, name, args));
+      show(path);
+    },
+    // open a screen in place of the current one
+    replace(name, args){
+      let path = path_ref.current;
+      history_set('replaceState',
+        path = next(path.slice(0, -1), name, args));
+      show(path);
     },
     back(){
-      set_path(path=>path.length>1 ? path.slice(0, -1) : path);
+      if (path_ref.current.length>1)
+        history.back();
     },
     home(){
-      set_path(path=>path.slice(0, 1));
+      nav.go('home');
     },
   }), []);
   return {nav, path};
@@ -526,8 +587,7 @@ function Wallet_add_screen({nav}){
   // the new wallet takes the place of this screen on the path
   const onAdd = w_ls=>{
     wallet_add(w_ls);
-    nav.back();
-    nav.go('wallet_info', {wallet_id: w_ls.id});
+    nav.replace('wallet_info', {wallet_id: w_ls.id});
   };
   const [networkKey, setNetworkKey] = useState('lif');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -3458,6 +3518,12 @@ const screens = {
   settings: Settings_screen,
   devtools: Devtools_screen,
 };
+
+// the screens that have no wallet, and those a url cannot open: they show
+// a transaction, a coin or a domain that the screen before gave them
+const screens_no_wallet = ['home', 'wallet_add', 'settings', 'devtools'];
+const screens_args = ['tx_info', 'coin_info', 'send_coin', 'kv_info',
+  'kv_send', 'kv_edit'];
 
 function App(){
   return <Amount_provider><Modal_provider><BrightWallet /></Modal_provider></Amount_provider>;

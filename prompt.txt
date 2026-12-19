@@ -2342,3 +2342,20 @@ CLAUDE:
 - checked: 12 screen snapshots identical; flows: ?mine, add, rename,
   delete wallet, Back on each.
 ---
+USER:
+the browser's back button and a url per screen, on top of nav: Back and
+Forward of the browser, and a url for the simple screens (screen name and
+wallet id only).
+
+CLAUDE:
+wallet.jsx, in the Navigation section only:
+- the browser history has one entry per screen of the path: nav.go()
+  pushes, nav.back()/home()/go(a screen on the path) move in the history,
+  popstate shows the path of the entry. nav.replace() (add wallet).
+- path_url(): ?screen=NAME&wallet=ID; a screen of a transaction, a coin or
+  a domain has the url of its wallet; ?get_domain= kept as it is.
+- path_init(): also reads ?screen= and ?wallet=. A screen that needs data
+  a url cannot give, or a wallet that does not exist: home.
+- checked: browser Back/Forward, header Back, reload on a screen, direct
+  urls, ?mine, add wallet.
+---
