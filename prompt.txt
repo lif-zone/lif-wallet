@@ -2320,3 +2320,25 @@ CLAUDE:
   the css variables.
 - checked: looked at the screenshots of 11 screens.
 ---
+USER:
+wallet.jsx spaghetti: a screen table with one nav object, and a wallet
+hook, together. Back returns to where you came from.
+
+CLAUDE:
+- wallet.jsx: `screens` table (name -> component) in place of the 20
+  screen=='..' branches. useNav(): path of {name, args} from home;
+  nav.go(name, args) (returns to a screen already on the path),
+  nav.back(), nav.home(). args.wallet_id is carried to the next screen.
+  Screens get {nav, wallet, ...args} and call nav themselves: the 39
+  callbacks BrightWallet passed (onSent, onSelectTx, onUpdate...) are gone.
+- useWallets() (useSyncExternalStore) + wallet_set(wallet, changes):
+  screens change a wallet directly, the UI reads it again.
+- Header_buttons: a screen shows its own buttons in the header (portal);
+  refreshTick, homeRefreshTick, walletLoading states removed.
+- BrightWallet: 13 states -> the path and the header element; 271 -> 34
+  lines. ?get_domain / ?mine: the first path. mineStart (never set) removed.
+- wallet_db.js: wallets_ver(), wallets_on_change(cb); wallets_save() and
+  wallet_cache_clear() announce the change.
+- checked: 12 screen snapshots identical; flows: ?mine, add, rename,
+  delete wallet, Back on each.
+---

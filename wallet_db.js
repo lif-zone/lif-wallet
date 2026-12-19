@@ -57,11 +57,28 @@ export function wallets_get(){
   return g_wallets;
 }
 
+// the wallets changed: for the UI to read them again
+let g_wallets_ver = 0, g_wallets_cbs = new Set();
+function wallets_changed(){
+  g_wallets_ver++;
+  for (let cb of g_wallets_cbs)
+    cb();
+}
+export function wallets_ver(){
+  return g_wallets_ver;
+}
+// returns a function that removes the listener
+export function wallets_on_change(cb){
+  g_wallets_cbs.add(cb);
+  return ()=>g_wallets_cbs.delete(cb);
+}
+
 export function wallets_save(){
   const wallets_ls = {};
   for (const [id, w] of OE(g_wallets))
     wallets_ls[id] = w.ls;
   localStorage.setItem('wallets', JSON.stringify(wallets_ls));
+  wallets_changed();
 }
 
 export function wallet_get(id){
@@ -133,6 +150,7 @@ export async function wallet_cache_clear(){
     w.cs = {};
     wallet_c_empty(w);
   }
+  wallets_changed();
 }
 
 // Populate wallet with cached data from IndexedDB (re-derives keyPairs from

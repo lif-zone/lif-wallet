@@ -1,7 +1,8 @@
 // wallet.jsx - bright wallet - BTC, LIF, multi-wallet support
 import React, {useState, useEffect, useMemo, useRef, createContext,
-  useContext, useCallback,
+  useContext, useCallback, useSyncExternalStore,
 } from 'react';
+import {createPortal} from 'react-dom';
 import * as bitcoin from 'bitcoinjs-lib';
 import * as bip39 from 'bip39';
 import etask from 'lif-kernel/etask';
@@ -13,6 +14,7 @@ const {split_ws} = str;
 import {settings_get, settings_save, settings_cs_fetch,
   wallet_db_init, wallet_fetch, wallet_subscribe,
   wallet_add, wallet_del, wallet_update, wallets_get, wallet_get,
+  wallets_ver, wallets_on_change,
   hd_wallet, hd_path_def, hd_root, hd_xpub, hd_addr, addr_valid,
   _el, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize_broadcast,
   kv_tx_send, kv_tx_edit, kv_tx_add, tx_broadcast,
@@ -289,291 +291,134 @@ function useMining(){
 }
 
 // Main App
+// Wallets
+// the wallets, read again when one is added, changed or deleted
+function useWallets(){
+  useSyncExternalStore(wallets_on_change, wallets_ver);
+  return wallets_get();
+}
+
+function wallet_set(wallet, changes){
+  OA(wallet.ls, changes);
+  wallet_update(wallet.ls.id);
+}
+
+// Navigation
+// path: the screens from home to the current one: [{name, args}].
+// args.wallet_id, the wallet of a screen, is carried on to the next screen.
+function path_init(){
+  ensure_lif_wallet();
+  let path = [{name: 'home', args: {}}];
+  let params = new URL(location.href).searchParams;
+  let domain = params.get('get_domain');
+  if (!domain && !params.has('mine'))
+    return path;
+  let wallet_id = select_lif_wallet();
+  path.push({name: 'wallet_info', args: {wallet_id}});
+  if (domain){
+    // ?webapp=: the website source the domain is asked for
+    path.push({name: 'wallet_get_domain', args: {wallet_id, domain,
+      webapp: params.get('webapp')||''}});
+  } else
+    path.push({name: 'wallet_mine', args: {wallet_id}});
+  return path;
+}
+
+function useNav(){
+  const [path, set_path] = useState(path_init);
+  const nav = useMemo(()=>({
+    // open a screen. One that is already on the path: return to it
+    go(name, args){
+      set_path(path=>{
+        let i = path.findIndex(p=>p.name==name);
+        if (i>=0){
+          return [...path.slice(0, i),
+            {name, args: {...path[i].args, ...args}}];
+        }
+        let {wallet_id} = path[path.length-1].args;
+        return [...path, {name, args: {wallet_id, ...args}}];
+      });
+    },
+    back(){
+      set_path(path=>path.length>1 ? path.slice(0, -1) : path);
+    },
+    home(){
+      set_path(path=>path.slice(0, 1));
+    },
+  }), []);
+  return {nav, path};
+}
+
+// the buttons of a screen that are shown in the header
+const Header_ctx = createContext(null);
+function Header_buttons({children}){
+  const el = useContext(Header_ctx);
+  return el && createPortal(children, el);
+}
+
 function BrightWallet(){
-  const [wallets, setWallets] = useState(()=>{ ensure_lif_wallet(); return wallets_get(); });
-  const [screen, setScreen] = useState('home');
-  const [activeWalletId, setActiveWalletId] = useState(null);
-  const [getDomain, setGetDomain] = useState(null);
-  const [getDomain_webapp, setGetDomain_webapp] = useState('');
-  const [selectedTxData, setSelectedTxData] = useState(null);
-  const [selectedKeyData, setSelectedKeyData] = useState(null);
-  const [selectedCoinData, setSelectedCoinData] = useState(null);
-  const [cacheVer, setCacheVer] = useState(0);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [walletLoading, setWalletLoading] = useState(false);
-  const [homeRefreshTick, setHomeRefreshTick] = useState(0);
-  const [mineStart, setMineStart] = useState(false);
+  const {nav, path} = useNav();
+  const [header_el, set_header_el] = useState(null);
   const mining = useMining();
-  useEffect(()=>{
-    let params = new URL(location.href).searchParams;
-    let raw = params.get('get_domain');
-    if (raw){
-      let domain = raw;
-      const id = select_lif_wallet();
-      setWallets(wallets_get());
-      setActiveWalletId(id);
-      setGetDomain(domain);
-      // ?webapp=: the website source the domain is asked for
-      setGetDomain_webapp(params.get('webapp')||'');
-      setScreen('wallet_get_domain');
-      return;
-    }
-    if (params.has('mine')){
-      const id = select_lif_wallet();
-      setWallets(wallets_get());
-      setActiveWalletId(id);
-      setScreen('wallet_mine');
-    }
-  }, []);
-  const addWallet = (w_ls)=>{
-    wallet_add(w_ls);
-    setWallets(wallets_get());
-  };
-  const updateWallet = (id, changes)=>{
-    OA(wallet_get(id).ls, changes);
-    wallet_update(id);
-    setWallets(wallets_get());
-  };
-  const deleteWallet = (id)=>{
-    wallet_del(id);
-    setWallets(wallets_get());
-    setScreen('home');
-    setActiveWalletId(null);
-  };
-  const wallet = wallet_get(activeWalletId);
-  const goHome = ()=>setScreen('home');
-  const goBack = ()=>{
-    if (screen=='kv_send' || screen=='kv_edit')
-      setScreen('kv_info');
-    else if (screen=='send_coin')
-      setScreen('coin_info');
-    else if (screen=='coin_info')
-      setScreen('tx_info');
-    else if (screen=='tx_info' || screen=='kv_info')
-      setScreen('wallet_info');
-    else if (screen=='wallet_sign_message' || screen=='wallet_sign_psbt')
-      setScreen('wallet_settings');
-    else if (screen=='wallet_send' || screen=='wallet_receive' ||
-      screen=='wallet_kv_add' || screen=='wallet_kv_add_raw' || screen=='wallet_settings' ||
-      screen=='wallet_mine' || screen=='wallet_mine_pool' ||
-      screen=='wallet_get_domain')
-      setScreen('wallet_info');
-    else if (screen=='devtools')
-      setScreen('settings');
-    else
-      goHome();
-  };
+  useWallets();
+  const {name, args} = path[path.length-1];
+  const wallet = wallet_get(args.wallet_id);
+  const Screen = screens[name];
   return (
     <Mining_ctx.Provider value={mining}>
+    <Header_ctx.Provider value={header_el}>
     <div className="app">
       <div className="header">
         <div className="row center">
-          {screen!='home' &&
-            <button onClick={goBack}>← Back</button>
+          {name!='home' &&
+            <button onClick={nav.back}>← Back</button>
           }
-          <h1 className="title" onClick={goHome}>
+          <h1 className="title" onClick={nav.home}>
             {wallet
               ? <Coin_icon netconf={wallet.netconf} size={32} />
               : <img src={import.meta.resolve('./bright.ico')} className="icon32" />}
             {wallet ? wallet.ls.name : 'LIF Wallet'}
           </h1>
         </div>
-        <div className="row">
-          {screen=='home' && <>
-            <button onClick={()=>{
-              for (let w of OV(wallets))
-                w._refresh = true;
-              setHomeRefreshTick(t=>t+1);
-            }} title="Refresh" className="btn_round">↻</button>
-            <button onClick={()=>setScreen('settings')} title="Settings" className="btn_round">⚙</button>
-          </>}
-          {screen=='wallet_info' && <>
-            <button onClick={()=>setRefreshTick(t=>t+1)} disabled={walletLoading} title="Refresh" className="btn_round">
-              {walletLoading ? '⏳' : '↻'}
-            </button>
-            <button onClick={()=>setScreen('wallet_settings')} title="Settings" className="btn_round">⚙</button>
-          </>}
-        </div>
+        <div className="row" ref={set_header_el} />
       </div>
-      {screen=='home' && (
-        <Home_screen
-          key={`${cacheVer}-${homeRefreshTick}`}
-          wallets={wallets}
-          onSelect={(id)=>{ setActiveWalletId(id); setScreen('wallet_info'); }}
-          onAddNew={()=>setScreen('wallet_add')}
-          onMine={(id)=>{ setActiveWalletId(id); setScreen('wallet_mine'); }}
-          onMinePool={(id)=>{ setActiveWalletId(id); setScreen('wallet_mine_pool'); }}
-        />
-      )}
-      {screen=='wallet_add' && (
-        <Wallet_add_screen
-          wallets={wallets}
-          onAdd={(w_ls)=>{ addWallet(w_ls); setActiveWalletId(w_ls.id); setScreen('wallet_info'); }}
-          onCancel={goHome}
-        />
-      )}
-      {screen=='wallet_info' && wallet && (
-        <Wallet_screen
-          wallet={wallet}
-          onDelete={()=>deleteWallet(wallet.ls.id)}
-          onUpdate={(changes)=>updateWallet(wallet.ls.id, changes)}
-          onSelectTx={(data)=>{ setSelectedTxData(data); setScreen('tx_info'); }}
-          onSelectKey={(data)=>{ setSelectedKeyData(data); setScreen('kv_info'); }}
-          onSend={()=>setScreen('wallet_send')}
-          onReceive={()=>setScreen('wallet_receive')}
-          onKvAdd={()=>setScreen('wallet_kv_add')}
-          onKvAddRaw={()=>setScreen('wallet_kv_add_raw')}
-          onSettings={()=>setScreen('wallet_settings')}
-          onMine={()=>{ setScreen('wallet_mine'); }}
-          onMinePool={()=>setScreen('wallet_mine_pool')}
-          refreshTick={refreshTick}
-          setWalletLoading={setWalletLoading}
-        />
-      )}
-      {screen=='wallet_send' && wallet && (
-        <Send_screen
-          wallet={wallet}
-          onSent={()=>setScreen('wallet_info')}
-        />
-      )}
-      {screen=='wallet_receive' && wallet && (
-        <Receive_screen
-          address={wallet.c.receiveAddress}
-          symbol={wallet.netconf.symbol}
-          netconf={wallet.netconf}
-        />
-      )}
-      {screen=='wallet_sign_message' && wallet && (
-        <Sign_message_screen wallet={wallet} />
-      )}
-      {screen=='wallet_sign_psbt' && wallet && (
-        <Sign_psbt_screen wallet={wallet} />
-      )}
-      {screen=='wallet_get_domain' && wallet && (
-        <Get_domain_screen
-          wallet={wallet}
-          domain={getDomain}
-          webapp={getDomain_webapp}
-          onSent={()=>setScreen('wallet_info')}
-        />
-      )}
-      {screen=='wallet_kv_add' && wallet && (
-        <Kv_add_screen
-          wallet={wallet}
-          onSent={()=>setScreen('wallet_info')}
-          onUpdate={(changes)=>updateWallet(wallet.ls.id, changes)}
-        />
-      )}
-      {screen=='wallet_kv_add_raw' && wallet && (
-        <Kv_add_raw_screen
-          wallet={wallet}
-          onSent={()=>setScreen('wallet_info')}
-        />
-      )}
-      {screen=='wallet_settings' && wallet && (
-        <Wallet_settings_subscreen
-          wallet={wallet}
-          onUpdate={(changes)=>updateWallet(wallet.ls.id, changes)}
-          onDelete={()=>deleteWallet(wallet.ls.id)}
-          onSignMessage={()=>setScreen('wallet_sign_message')}
-          onSignPsbt={()=>setScreen('wallet_sign_psbt')}
-        />
-      )}
-      {screen=='wallet_mine' && wallet && (
-        <Mine_screen
-          wallet={wallet}
-          start={mineStart}
-        />
-      )}
-      {screen=='wallet_mine_pool' && wallet && (
-        <Mine_pool_screen
-          wallet={wallet}
-        />
-      )}
-      {screen=='tx_info' && selectedTxData && wallet && (
-        <Tx_info_screen
-          wallet={wallet}
-          tx={selectedTxData.tx}
-          walletAddrs={selectedTxData.walletAddrs}
-          onViewCoin={(coin)=>{ setSelectedCoinData(coin); setScreen('coin_info'); }}
-        />
-      )}
-      {screen=='coin_info' && selectedCoinData && wallet && (
-        <Coin_screen
-          wallet={wallet}
-          coin={selectedCoinData}
-          onSend={()=>setScreen('send_coin')}
-        />
-      )}
-      {screen=='send_coin' && selectedCoinData && wallet && (
-        <Send_coin_screen
-          wallet={wallet}
-          coin={selectedCoinData}
-          onSent={()=>setScreen('wallet_info')}
-        />
-      )}
-      {screen=='kv_info' && selectedKeyData && wallet && (
-        <Kv_info_screen
-          kv_d={selectedKeyData}
-          onViewTx={(tx)=>{ setSelectedTxData({tx, netconf: wallet.netconf, walletAddrs: selectedKeyData._walletAddrs}); setScreen('tx_info'); }}
-          onTransfer={()=>setScreen('kv_send')}
-          onEdit={(newVal)=>{ setSelectedKeyData(d=>({...d, _val_orig: d.val, val: newVal})); setScreen('kv_edit'); }}
-        />
-      )}
-      {screen=='kv_send' && selectedKeyData && wallet && (
-        <Kv_send_screen
-          wallet={wallet}
-          kv_d={selectedKeyData}
-          onSent={()=>setScreen('wallet_info')}
-        />
-      )}
-      {screen=='kv_edit' && selectedKeyData && wallet && (
-        <Kv_edit_screen
-          wallet={wallet}
-          kv_d={selectedKeyData}
-          onSent={()=>setScreen('wallet_info')}
-        />
-      )}
-      {screen=='settings' && (
-        <Settings_screen
-          onDevtools={()=>setScreen('devtools')}
-          onBack={goHome}
-          onLocateAddr={(walletId, tx, walletAddrs)=>{
-            setActiveWalletId(walletId);
-            if (tx){
-              setSelectedTxData({tx, walletAddrs});
-              setScreen('tx_info');
-            } else
-              setScreen('wallet_info');
-          }}
-        />
-      )}
-      {screen=='devtools' && (
-        <Devtools_screen
-          onCacheClear={async()=>{ await wallet_cache_clear(); setCacheVer(v=>v+1); }}
-          onBack={()=>setScreen('settings')}
-        />
-      )}
+      {(wallet || !args.wallet_id) &&
+        <Screen key={path.length} nav={nav} wallet={wallet} {...args} />}
     </div>
+    </Header_ctx.Provider>
     </Mining_ctx.Provider>
   );
 }
 
 // Home Screen
-function Home_screen({wallets, onSelect, onAddNew, onMine, onMinePool}){
+function Home_screen({nav}){
+  const wallets = useWallets();
+  const [refresh, set_refresh] = useState(0);
+  const refresh_all = ()=>{
+    for (let w of OV(wallets))
+      w._refresh = true;
+    set_refresh(t=>t+1);
+  };
   return (
     <div>
+      <Header_buttons>
+        <button onClick={refresh_all} title="Refresh"
+          className="btn_round">↻</button>
+        <button onClick={()=>nav.go('settings')} title="Settings"
+          className="btn_round">⚙</button>
+      </Header_buttons>
       <div className="cards mt16">
         {OV(wallets).map(wallet=>(
           <Wallet_card
-            key={wallet.ls.id}
+            key={wallet.ls.id+'-'+refresh}
             wallet={wallet}
-            onClick={()=>onSelect(wallet.ls.id)}
-            onMine={()=>onMine(wallet.ls.id)}
-            onMinePool={()=>onMinePool(wallet.ls.id)}
+            onClick={()=>nav.go('wallet_info', {wallet_id: wallet.ls.id})}
+            onMine={()=>nav.go('wallet_mine', {wallet_id: wallet.ls.id})}
+            onMinePool={()=>nav.go('wallet_mine_pool',
+              {wallet_id: wallet.ls.id})}
           />
         ))}
-        <div className="card card_new" onClick={onAddNew}>
+        <div className="card card_new" onClick={()=>nav.go('wallet_add')}>
           <div>
             <div className="plus">+</div>
             <div className="mt4 small">New Wallet</div>
@@ -676,7 +521,14 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
 }
 
 // Add Wallet Screen
-function Wallet_add_screen({wallets, onAdd, onCancel}){
+function Wallet_add_screen({nav}){
+  const wallets = useWallets();
+  // the new wallet takes the place of this screen on the path
+  const onAdd = w_ls=>{
+    wallet_add(w_ls);
+    nav.back();
+    nav.go('wallet_info', {wallet_id: w_ls.id});
+  };
   const [networkKey, setNetworkKey] = useState('lif');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const netconfs = settings.netconf;
@@ -935,7 +787,7 @@ function Wallet_add_screen({wallets, onAdd, onCancel}){
       {error && <p className="mt8 err">{error}</p>}
       <div className="row mt16">
         <button className="btn_main" onClick={handleAdd}>Add Wallet</button>
-        <button onClick={onCancel}>Cancel</button>
+        <button onClick={nav.home}>Cancel</button>
       </div>
     </div>
   );
@@ -962,10 +814,10 @@ function transactions_sorted(transactions){
 }
 
 // Wallet Detail Screen
-function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
-  onSelectKey, onSend, onReceive, onKvAdd, onKvAddRaw,
-  onSettings, onMine, onMinePool, refreshTick, setWalletLoading})
-{
+function Wallet_screen({wallet, nav}){
+  const [refreshTick, setRefreshTick] = useState(0);
+  const onMine = ()=>nav.go('wallet_mine');
+  const onMinePool = ()=>nav.go('wallet_mine_pool');
   const modal = useModal();
   const {netconf} = wallet;
   const [balance, setBalance] = useState(wallet.c.balance ?? null);
@@ -980,9 +832,6 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
     setOwnedKeys(wallet.c.ownedKeys);
     setAllAddrs(wallet.c.addrs);
   };
-  // the hourglass of the refresh button: while updating from the network
-  useEffect(()=>{ setWalletLoading?.(updating); }, [updating]);
-
   const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
   const prevRefreshTick = useRef(refreshTick);
   useEffect(()=>{
@@ -1020,6 +869,15 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
   const symbol = netconf.symbol;
   return (
     <div>
+      <Header_buttons>
+        {/* the hourglass: while updating from the network */}
+        <button onClick={()=>setRefreshTick(t=>t+1)} disabled={updating}
+          title="Refresh" className="btn_round">
+          {updating ? '⏳' : '↻'}
+        </button>
+        <button onClick={()=>nav.go('wallet_settings')} title="Settings"
+          className="btn_round">⚙</button>
+      </Header_buttons>
       {!is_watch && (
         <div className="row">
           <Mine_on wallet={wallet} onMine={onMine} />
@@ -1036,11 +894,11 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
         <Amount sat={balance} symbol={symbol} signed />
       </div>
       <div className="row wrap center mt16">
-        <button onClick={onReceive}>Receive</button>
-        {!is_watch && <button onClick={onSend}>Send</button>}
-        {wallet.ls.type=='zpub' && <button onClick={onSend}>Send (PSBT)</button>}
-        {!is_watch && netconf.lif_kv && <button onClick={onKvAdd}>Get Domain Name</button>}
-        {!is_watch && netconf.lif_kv && settings.ls.advanced && <button onClick={onKvAddRaw}>Get Key/Val</button>}
+        <button onClick={()=>nav.go('wallet_receive')}>Receive</button>
+        {!is_watch && <button onClick={()=>nav.go('wallet_send')}>Send</button>}
+        {wallet.ls.type=='zpub' && <button onClick={()=>nav.go('wallet_send')}>Send (PSBT)</button>}
+        {!is_watch && netconf.lif_kv && <button onClick={()=>nav.go('wallet_kv_add')}>Get Domain Name</button>}
+        {!is_watch && netconf.lif_kv && settings.ls.advanced && <button onClick={()=>nav.go('wallet_kv_add_raw')}>Get Key/Val</button>}
         {!is_watch && netconf.lif_kv && <button onClick={onMine}>Mine</button>}
         {!is_watch && netconf.lif_kv && settings.ls.advanced && <button onClick={onMinePool}>Mining pool</button>}
         {!is_watch && netconf.lif_kv && settings.ls.devtools && transactions.some(tx=>!tx.timestamp) && (
@@ -1066,7 +924,9 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
           <ul className="list_plain mt8">
             {ownedKeys.map((k, i)=>(
               <li key={i}
-                onClick={()=>onSelectKey({...k, _tx: transactions.find(t=>t.tx_hash==k.tx), _walletAddrs: new Set(allAddrs.map(a=>a.address))})}
+                onClick={()=>nav.go('kv_info', {kv_d: {...k,
+                  _tx: transactions.find(t=>t.tx_hash==k.tx),
+                  _walletAddrs: new Set(allAddrs.map(a=>a.address))}})}
                 className="tx_row mt4"
               >
                 <Kv_line kv_key={k.key} kv_val={json(k.val)} color={kv_color(k._kstatus)} />
@@ -1099,7 +959,7 @@ function Wallet_screen({wallet, onDelete, onUpdate, onSelectTx,
                 : [];
               return (
                 <li key={i}
-                  onClick={()=>onSelectTx({tx, netconf, walletAddrs: addrSet})}
+                  onClick={()=>nav.go('tx_info', {tx, walletAddrs: addrSet})}
                   className="tx_row mt4 small"
                 >
                   <div className="flex between">
@@ -1189,8 +1049,11 @@ function Xpub_export({xpub}){
   );
 }
 
-function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
-  onSignPsbt}){
+function Wallet_settings_subscreen({wallet, nav}){
+  const onDelete = ()=>{
+    wallet_del(wallet.ls.id);
+    nav.home();
+  };
   const {netconf} = wallet;
   const [name, setName] = useState(wallet.ls.name);
   const [showBackup, setShowBackup] = useState(false);
@@ -1240,7 +1103,6 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
       {showBackup && (
         <Wallet_backup
           wallet={wallet}
-          onUpdate={onUpdate}
           onCancel={()=>setShowBackup(false)}
           force
         />
@@ -1250,7 +1112,7 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
         <input
           value={name}
           onChange={e=>setName(e.target.value)}
-          onBlur={()=>onUpdate({name: name.trim()})}
+          onBlur={()=>wallet_set(wallet, {name: name.trim()})}
           className="field mt4"
         />
       </div>
@@ -1297,10 +1159,10 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
           <button onClick={()=>setShowXpub(!showXpub)}>Export read-only wallet</button>
         }
         {!is_watch &&
-          <button onClick={onSignMessage}>Sign Message</button>
+          <button onClick={()=>nav.go('wallet_sign_message')}>Sign Message</button>
         }
         {!is_watch &&
-          <button onClick={onSignPsbt}>Sign PSBT</button>
+          <button onClick={()=>nav.go('wallet_sign_psbt')}>Sign PSBT</button>
         }
         <button
           onClick={()=>setShowDelete(true)}
@@ -1312,7 +1174,9 @@ function Wallet_settings_subscreen({wallet, onUpdate, onDelete, onSignMessage,
 }
 
 // Receive Screen
-function Receive_screen({address, symbol, netconf}){
+function Receive_screen({wallet}){
+  const {netconf} = wallet, {symbol} = netconf;
+  const address = wallet.c.receiveAddress;
   const [copied, setCopied] = useState(false);
   const canvasRef = useRef(null);
   const handleCopy = async()=>{
@@ -1981,7 +1845,9 @@ function Mine_pool_screen({wallet}){
 }
 
 // Key Detail Screen
-function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
+function Kv_info_screen({kv_d, nav}){
+  const onEdit = val=>
+    nav.go('kv_edit', {kv_d: {...kv_d, _val_orig: kv_d.val, val}});
   const tx = kv_d._tx;
   const date = tx?.timestamp ? new Date(tx.timestamp*1000).toLocaleString()
     : null;
@@ -2047,11 +1913,11 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
           <span className="small" style={{color: statusColor}}>{statusLabel}</span>
         </div>
         <div className="row mt8">
-          {settings.ls.devtools && <button onClick={()=>onViewTx(tx)}>View Transaction</button>}
+          {settings.ls.devtools && <button onClick={()=>nav.go('tx_info', {tx, walletAddrs: kv_d._walletAddrs})}>View Transaction</button>}
           {dns_name && <button
             onClick={()=>window.open(whois_url, '_blank', 'noopener')}>
             View WHOIS</button>}
-          <button onClick={onTransfer} disabled={isSpent}
+          <button onClick={()=>nav.go('kv_send', {kv_d})} disabled={isSpent}
             className="btn_danger">
             Transfer Domain Name
           </button>
@@ -2062,7 +1928,7 @@ function Kv_info_screen({kv_d, onViewTx, onTransfer, onEdit}){
 }
 
 // Coin Detail Screen
-function Coin_screen({wallet, coin, onSend}){
+function Coin_screen({wallet, coin, nav}){
   const {txHash, voutIndex, value, address} = coin;
   const {ls, netconf} = wallet;
   const allAddrs = wallet.c.addrs||[];
@@ -2123,7 +1989,7 @@ function Coin_screen({wallet, coin, onSend}){
         </tbody>
       </table>
       <div className="row mt16">
-        {!isSpent && <button onClick={onSend}>Send</button>}
+        {!isSpent && <button onClick={()=>nav.go('send_coin', {coin})}>Send</button>}
         {addrInfo && (
           <button onClick={()=>setShowPrivKey(v=>!v)}>
             {showPrivKey ? 'Hide private key' : 'View private key'}
@@ -2135,7 +2001,7 @@ function Coin_screen({wallet, coin, onSend}){
 }
 
 // Tx Detail Screen
-function Tx_info_screen({tx, wallet, walletAddrs, onViewCoin}){
+function Tx_info_screen({tx, wallet, walletAddrs, nav}){
   const date = tx.timestamp ? new Date(tx.timestamp*1000).toLocaleString()
     : null;
   const positive = tx.amount>=0;
@@ -2200,8 +2066,8 @@ function Tx_info_screen({tx, wallet, walletAddrs, onViewCoin}){
                 {addr} <Amount sat={value} symbol={symbol} signed />{ours && (
                   <span
                     className="ml4 link"
-                    onClick={()=>onViewCoin?.({txHash: tx.tx_hash, voutIndex: i,
-                      value, address: addr})}
+                    onClick={()=>nav.go('coin_info', {coin: {txHash: tx.tx_hash,
+                      voutIndex: i, value, address: addr}})}
                   > ← yours</span>
                 )}
               </div>
@@ -2499,7 +2365,7 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
 }
 
 // Send Screen
-function Send_screen({wallet, onSent}){
+function Send_screen({wallet, nav}){
   const modal = useModal();
   const {netconf, network, c: {utxos=[], changeAddrInfo}} = wallet;
   const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
@@ -2544,7 +2410,7 @@ function Send_screen({wallet, onSent}){
       await modal.alert(`Transaction sent!\nTXID: ${txid}${explorerLink}`);
       setToAddress('');
       setAmountSat(0);
-      onSent?.();
+      nav.go('wallet_info');
     } catch(err){
       await modal.alert(err.message);
     } finally {
@@ -2621,7 +2487,7 @@ function Send_screen({wallet, onSent}){
     try {
       let txid = await psbt_finalize_broadcast(hex, netconf);
       await modal.alert('Transaction broadcast!\nTXID: '+txid);
-      onSent?.();
+      nav.go('wallet_info');
     } catch(e){
       await modal.alert('Broadcast failed: '+e.message);
     } finally {
@@ -2714,7 +2580,7 @@ function Send_screen({wallet, onSent}){
 }
 
 // Send Coin Screen (fund from single specific coin only)
-function Send_coin_screen({wallet, coin, onSent}){
+function Send_coin_screen({wallet, coin, nav}){
   const modal = useModal();
   const {netconf, c: {changeAddrInfo}} = wallet;
   const coinWallet = useMemo(()=>{
@@ -2750,7 +2616,7 @@ function Send_coin_screen({wallet, coin, onSent}){
       await modal.alert(`Transaction sent!\nTXID: ${txid}${explorerLink}`);
       setToAddress('');
       setAmountSat(0);
-      onSent?.();
+      nav.go('wallet_info');
     } catch(err){
       await modal.alert(err.message);
     } finally {
@@ -2782,7 +2648,7 @@ function mnemonic_norm(mn){
 }
 
 // Wallet Backup Validate
-function Wallet_backup({wallet, onUpdate, onCancel, force}){
+function Wallet_backup({wallet, onCancel, force}){
   const [phase, setPhase] = useState('show');
   const [input, setInput] = useState('');
   const [done, setDone] = useState(false);
@@ -2791,7 +2657,11 @@ function Wallet_backup({wallet, onUpdate, onCancel, force}){
   const mnemonic = wallet.ls.mnemonic;
   const hidden = mnemonic.replace(/[^\s]/g, '*');
   const words_match = mnemonic_norm(input)==mnemonic_norm(mnemonic);
-  const handle_continue = ()=>{ onUpdate({backup_date: Date.now()}); setDone(true); onCancel?.(); };
+  const handle_continue = ()=>{
+    wallet_set(wallet, {backup_date: Date.now()});
+    setDone(true);
+    onCancel?.();
+  };
   const handle_forgot = ()=>{ setPhase('show'); setInput(''); };
   return (
     <div className="box box_warn mt16">
@@ -2953,7 +2823,7 @@ function Webapp_src_field({webapp, set_webapp, onStatus}){
 }
 
 // DNS Domain registration screen (simplified: key=dns/<name>, val={webapp:...})
-function Kv_add_screen({wallet, onSent, onUpdate}){
+function Kv_add_screen({wallet, nav}){
   const modal = useModal();
   const {netconf} = wallet;
   const {setValid, isValid} = useFormValid();
@@ -2991,7 +2861,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       await modal.alert(`Domain registration sent!\nTXID: ${tx.getId()}`);
       setName('');
       set_webapp('');
-      onSent?.();
+      nav.go('wallet_info');
     } catch(err){
       await modal.alert(err.message);
     } finally {
@@ -3008,7 +2878,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
       <Fee_field value={fee} onChange={setFee} netconf={netconf} />
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={ok=>setValid('bal', ok)} />
       {wallet.ls.mnemonic &&
-        <Wallet_backup wallet={wallet} onUpdate={onUpdate} />
+        <Wallet_backup wallet={wallet} />
       }
       <button onClick={handle_add}
         disabled={sending||!isValid||!name||nameStatus=='taken'||
@@ -3021,7 +2891,7 @@ function Kv_add_screen({wallet, onSent, onUpdate}){
 }
 
 // Raw KV add screen (devtools)
-function Kv_add_raw_screen({wallet, onSent}){
+function Kv_add_raw_screen({wallet, nav}){
   const modal = useModal();
   const {netconf} = wallet;
   const {setValid, isValid} = useFormValid();
@@ -3069,7 +2939,7 @@ function Kv_add_raw_screen({wallet, onSent}){
       await modal.alert(`Key/value sent!\nTXID: ${tx.getId()}`);
       set_kv_key('');
       set_kv_val('');
-      onSent?.();
+      nav.go('wallet_info');
     } catch(err){
       await modal.alert(err.message);
     } finally {
@@ -3118,7 +2988,7 @@ function Kv_add_raw_screen({wallet, onSent}){
 }
 
 // KV Name Transfer Screen
-function Kv_send_screen({wallet, kv_d, onSent}){
+function Kv_send_screen({wallet, kv_d, nav}){
   const modal = useModal();
   const {netconf, network} = wallet;
   const {setValid, isValid} = useFormValid();
@@ -3145,7 +3015,7 @@ function Kv_send_screen({wallet, kv_d, onSent}){
         await modal.alert(<>Name transferred!<br/>TXID: {txid}{netconf.explorer_tx && <><br/><a href={netconf.explorer_tx+txid} target="_blank" rel="noopener noreferrer">View in block explorer</a></>}</>);
       else
         await modal.alert('Name transferred!');
-      onSent?.();
+      nav.go('wallet_info');
     } catch(err){
       await modal.alert(err.message);
     } finally {
@@ -3170,7 +3040,7 @@ function Kv_send_screen({wallet, kv_d, onSent}){
 }
 
 // KV Name Edit Screen
-function Kv_edit_screen({wallet, kv_d, onSent}){
+function Kv_edit_screen({wallet, kv_d, nav}){
   const modal = useModal();
   const {netconf} = wallet;
   const {setValid, isValid} = useFormValid();
@@ -3193,7 +3063,7 @@ function Kv_edit_screen({wallet, kv_d, onSent}){
       setFee(_fee);
       const explorerLink = netconf.explorer_tx ? `\n${netconf.explorer_tx}${txid}` : '';
       await modal.alert(`Name updated!\nTXID: ${txid}${explorerLink}`);
-      onSent?.();
+      nav.go('wallet_info');
     } catch(err){
       await modal.alert(err.message);
     } finally {
@@ -3232,7 +3102,7 @@ function sub_dns(hostname){
   return h.slice(sub_idx).reverse().join('.');
 }
 
-function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
+function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
   const modal = useModal();
   const {netconf} = wallet;
   const {setValid, isValid} = useFormValid();
@@ -3271,7 +3141,7 @@ function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
       await modal.alert(`Domain registration sent!\nTXID: ${tx.getId()}`);
       setName('');
       set_webapp('');
-      onSent?.();
+      nav.go('wallet_info');
     } catch(err){
       await modal.alert(err.message);
     } finally {
@@ -3298,7 +3168,13 @@ function Get_domain_screen({wallet, onSent, domain='', webapp: _webapp=''}){
 }
 
 // Settings Screen
-function Settings_screen({onDevtools, onBack, onLocateAddr}){
+function Settings_screen({nav}){
+  // the wallet of an address, or one transaction of it
+  const onLocateAddr = (wallet_id, tx, walletAddrs)=>{
+    nav.go('wallet_info', {wallet_id});
+    if (tx)
+      nav.go('tx_info', {tx, walletAddrs});
+  };
   const modal = useModal();
   const {ls, netconf: netconfs} = settings;
   const [electrum, set_electrum] = useState(()=>{
@@ -3442,7 +3318,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
           Enable Developer Tools
         </label>
         {devtools && (
-          <button onClick={onDevtools} className="mt8">Developer Tools</button>
+          <button onClick={()=>nav.go('devtools')} className="mt8">Developer Tools</button>
         )}
       </div>
     </div>
@@ -3450,7 +3326,7 @@ function Settings_screen({onDevtools, onBack, onLocateAddr}){
 }
 
 // Developer Tools Screen
-function Devtools_screen({onCacheClear, onBack}){
+function Devtools_screen(){
   const [lifServer, setLifServer] = useState(lif_server_get);
   const [lifnode_cmd, set_lifnode_cmd] = useState(null);
   const [lifnode_res, set_lifnode_res] = useState(null);
@@ -3496,7 +3372,7 @@ function Devtools_screen({onCacheClear, onBack}){
     <div className="narrow">
       <h2>Developer Tools</h2>
       <div className="mt16">
-        <button onClick={onCacheClear}>Clear Cache</button>
+        <button onClick={wallet_cache_clear}>Clear Cache</button>
         <p className="mt8 small muted">
           Clears all cached wallet data and re-fetches from Electrum.
         </p>
@@ -3557,6 +3433,31 @@ function Devtools_screen({onCacheClear, onBack}){
     </div>
   );
 }
+
+// Screens
+const screens = {
+  home: Home_screen,
+  wallet_add: Wallet_add_screen,
+  wallet_info: Wallet_screen,
+  wallet_send: Send_screen,
+  wallet_receive: Receive_screen,
+  wallet_settings: Wallet_settings_subscreen,
+  wallet_sign_message: Sign_message_screen,
+  wallet_sign_psbt: Sign_psbt_screen,
+  wallet_get_domain: Get_domain_screen,
+  wallet_kv_add: Kv_add_screen,
+  wallet_kv_add_raw: Kv_add_raw_screen,
+  wallet_mine: Mine_screen,
+  wallet_mine_pool: Mine_pool_screen,
+  tx_info: Tx_info_screen,
+  coin_info: Coin_screen,
+  send_coin: Send_coin_screen,
+  kv_info: Kv_info_screen,
+  kv_send: Kv_send_screen,
+  kv_edit: Kv_edit_screen,
+  settings: Settings_screen,
+  devtools: Devtools_screen,
+};
 
 function App(){
   return <Amount_provider><Modal_provider><BrightWallet /></Modal_provider></Amount_provider>;
