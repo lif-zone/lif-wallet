@@ -2945,10 +2945,10 @@ function Settings_screen({nav}){
   const handleReset = (key)=>{
     set_electrum(v=>({...v, [key]: settings.netconf_def[key].electrum}));
   };
-  const [full_spv, set_full_spv] = useState(()=>!!settings.ls.full_spv);
-  const on_full_spv_change = v=>{
-    set_full_spv(v);
-    settings.ls.full_spv = v;
+  const [spv, set_spv] = useState(()=>settings.ls.spv);
+  const on_spv_change = v=>{
+    set_spv(v);
+    settings.ls.spv = v;
     settings_save();
   };
   const [devtools, set_devtools] = useState(()=>!!settings.ls.devtools);
@@ -3033,24 +3033,17 @@ function Settings_screen({nav}){
         </div>
       )}
       <div className="mt24">
-        <label className="row center pointer">
-          <input
-            type="radio"
-            name="spv_mode"
-            checked={full_spv}
-            onChange={()=>on_full_spv_change(true)}
-          />
-          Full SPV
-        </label>
-        <label className="row center mt4 pointer">
-          <input
-            type="radio"
-            name="spv_mode"
-            checked={!full_spv}
-            onChange={()=>on_full_spv_change(false)}
-          />
-          Light SPV
-        </label>
+        {[['full', 'Full SPV'], ['medium', 'Medium SPV'],
+          ['light', 'Light SPV']].map(([v, label])=>
+          <label key={v} className="row center mt4 pointer">
+            <input
+              type="radio"
+              name="spv_mode"
+              checked={spv==v}
+              onChange={()=>on_spv_change(v)}
+            />
+            {label}
+          </label>)}
       </div>
       <div className="mt16">
         <button onClick={async()=>{

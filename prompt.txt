@@ -2887,3 +2887,24 @@ checkpoint 500; 1001 and 1501 have them as the previous hash). The BTC
 hash: the same from two public block explorers.
 Tested: the LIF test wallet and the BTC test wallet load, no mismatch.
 ---
+USER:
+Three SPV levels, the same for LIF and BTC: light 20 headers, medium
+500, full 100000. Forward from the transaction, not past the checkpoint
+above. If the tip comes before the number, go back to complete it, but
+never below the checkpoint before (last CP 10000, tip 10100, TX 10050,
+medium: 10000-10100). Full as default.
+
+CLAUDE:
+wallet_chain.js: SPV_HEADERS = {light: 20, medium: 500, full: 100000};
+wc_sync_headers(): one range rule for the three levels. HEADERS_FORWARD
+and HEADERS_BACKWARD removed (light was 20 back and 20 forward).
+A range that must reach a checkpoint, and a confirmed tx hidden until
+verified: full only, as before.
+settings.js: ls.spv ('light', 'medium', 'full') replaces ls.full_spv
+(false -> light, else full).
+wallet.jsx: settings: three radio buttons.
+Tested (one removed range, BTC test wallet): light 590093-590113,
+medium 590093-590593, full 590093-595000. LIF test wallet at the tip
+(1944, last checkpoint 1500): light 1924-1944, medium and full
+1500-1944.
+---

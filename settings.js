@@ -190,7 +190,9 @@ export async function settings_load(){
   const {ls} = g_settings;
   ls.lif_server ||= LIF_SERVER_DEF;
   ls.devtools = !! ls.devtools;
-  ls.full_spv = ls.full_spv ?? true;
+  // spv: 'light', 'medium' or 'full'. full_spv: its old true/false
+  ls.spv ||= ls.full_spv===false ? 'light' : 'full';
+  delete ls.full_spv;
   ls.netconf ||= {};
   s.netconf = {};
   s.netconf_def = netconf_def;

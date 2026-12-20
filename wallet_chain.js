@@ -10,8 +10,8 @@ import {hdr_get, hdr_put, hdr_get_tip, hdr_delete_above, tx_get, tx_put,
 import {CHECKPOINTS} from './checkpoint.js';
 import {OE} from 'lif-kernel/util';
 
-const HEADERS_FORWARD = 20;
-const HEADERS_BACKWARD = 20;
+// the headers of a transaction, by the SPV level of the settings
+const SPV_HEADERS = {light: 20, medium: 500, full: 100000};
 const HEADER_SIZE = 80;
 const POW_LIMIT_BITS = 0x1d00ffff;
 const RETARGET_INTERVAL = 2016;
@@ -353,21 +353,17 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
   if (!tx_heights?.length)
     return {height: chain_height, count: 0};
   // Compute needed ranges from TX heights
-  let full_spv = !!g_settings.ls?.full_spv;
+  let full_spv = g_settings.ls.spv=='full';
+  let n = SPV_HEADERS[g_settings.ls.spv];
   let ranges = tx_heights.map(h=>{
-    let from, to;
-    if (full_spv){
-      // the hash links from h up to the checkpoint above prove its block.
-      // Above the last checkpoint: from it
-      let cp_above = checkpoint_find_above(netconf, h);
-      from = cp_above ? h : checkpoint_find(netconf, h).height;
-      to = cp_above
-        ? Math.min(chain_height, cp_above.height)
-        : Math.min(chain_height, h+HEADERS_FORWARD);
-    } else {
-      from = Math.max(0, h-HEADERS_BACKWARD);
-      to = Math.min(chain_height, h+HEADERS_FORWARD);
-    }
+    // n headers forward from h, not past the checkpoint above: the hash
+    // links from h up to it prove the block of h. Above the last
+    // checkpoint, the tip comes first: the rest of the n is back from h,
+    // not below the last checkpoint
+    let cp_above = checkpoint_find_above(netconf, h);
+    let to = Math.min(h+n, cp_above?.height ?? chain_height);
+    let from = cp_above ? h
+      : Math.max(to-n, checkpoint_find(netconf, h).height);
     return [from, to];
   });
   ranges = merge_ranges(ranges);
@@ -796,7 +792,7 @@ export async function wc_get_balance(netconf, addrs){
   let spent = new Set();
   let confirmed = 0;
   let unconfirmed = 0;
-  let full_spv = !!g_settings.ls?.full_spv;
+  let full_spv = g_settings.ls?.spv=='full';
   // Collect all TXs from scripthash histories: each TX once, also when it
   // is in the history of several of the addresses
   let tx_entries = [];
@@ -846,7 +842,7 @@ export async function wc_get_balance(netconf, addrs){
 export async function wc_listunspent(netconf, addrs){
   let network = netconf.network;
   let addr_set = new Set(addrs.map(a=>a.address));
-  let full_spv = !!g_settings.ls?.full_spv;
+  let full_spv = g_settings.ls?.spv=='full';
   let spent = new Set();
   // each TX once, also when it is in the history of several of the addresses
   let tx_entries = [];
@@ -889,4 +885,4 @@ export async function wc_listunspent(netconf, addrs){
   return unspent;
 }
 
-export {HEADERS_FORWARD, HEADERS_BACKWARD, wc_check_reorg};
+export {wc_check_reorg};
