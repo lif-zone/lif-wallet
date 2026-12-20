@@ -2763,3 +2763,17 @@ the tx is what the wallet's mempool does). wallet.jsx: the two
 mine_instant() calls pass the wallet.
 Checked: eslint; one real send. Mining was not run.
 ---
+USER:
+the pool: still attempt to broadcast, but in ANY CASE send the tx to the
+miner, and add a broadcast_error to it, so the miner can know that the
+pool failed broadcasting. The miner only console.warn()s it, and
+broadcasts on its own as in any case.
+
+CLAUDE:
+mine_pool.js mine_instant_pool(): the payout always stays in the pool's
+wallet's mempool and the miner always gets the tx; broadcast_error is
+added to the result when the pool's own broadcast failed. The removal
+of a refused payout and its error return (added in the last commit) are
+gone. mine_instant(): console.warn() of the pool's broadcast_error.
+Checked: eslint. Mining was not run.
+---

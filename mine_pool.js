@@ -244,6 +244,8 @@ export function mine_instant({wallet, saddr, target}){
   let tx = tx_ret.tx;
   if (!tx)
     return _err_cheat('failed submitting winning share');
+  if (tx_ret.broadcast_error)
+    console.warn('pool failed broadcasting: '+tx_ret.broadcast_error);
   let _tx = _try(()=>bitcoin.Transaction.fromHex(tx));
   if (!_tx)
     return _err_cheat('pool cheat: invalid tx');
@@ -456,16 +458,13 @@ export function mine_instant_pool({wallet, reward_share, target}){
         pay_v += pay_reward;
         _this.emit('pay', tx);
         do_update();
-        // into the wallet's mempool: without a connection it is kept and
-        // tried again, and the miner broadcasts it too
+        // into the wallet's mempool: if the broadcast failed it is tried
+        // again. The miner gets the tx in any case, and broadcasts it too
         ret = yield wallet_tx_send(wallet, tx.tx);
-        if (ret.rejected)
-          wallet_mempool_del(wallet, tx.tx.getId());
         yield wallet_fetch(wallet, true);
-        if (ret.rejected)
-          return _err('failed broadcast TX of payout to valid offer!');
         return {result: {tx: tx.tx.toHex(), txid: tx.tx.getId(),
-          reward: pay_reward-fee, fee, addr: addr}};
+          reward: pay_reward-fee, fee, addr: addr,
+          broadcast_error: ret.error}};
       } finally {
         pay_wait = null;
         wait.return();
