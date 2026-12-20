@@ -356,6 +356,10 @@ async function _wallet_fetch(wallet, refresh){
     });
     if (netconf.lif_kv){
       const keyMap = new Map();
+      // the coins our transactions spend: the server does not mark a coin
+      // spent by an unconfirmed tx
+      const spent = new Set(c.transactions.flatMap(t=>
+        t._vtx.vin.map(vin=>vin.txid+':'+vin.vout)));
       for (const etx of c.transactions){
         const vouts = etx._vtx?.vout||[];
         for (let i=0; i<vouts.length; i++){
@@ -370,8 +374,12 @@ async function _wallet_fetch(wallet, refresh){
             const isUnconfirmed = etx.height<=0;
             const priority = isUnconfirmed ? Infinity : etx.height;
             const existing = keyMap.get(kv.key);
-            if (!existing || priority>=existing._priority){
-              const _kstatus = vout.spent ? 'spent' : isUnconfirmed ?
+            const is_spent = vout.spent || spent.has(etx.tx_hash+':'+i);
+            // records of one block: the one not spent is the last
+            if (!existing || priority>existing._priority ||
+              priority==existing._priority && !is_spent)
+            {
+              const _kstatus = is_spent ? 'spent' : isUnconfirmed ?
                 'receiving' : 'confirmed';
               keyMap.set(kv.key, {key: kv.key, val: kv.val, tx: etx.tx_hash,
                 vout: i, _kstatus, _priority: priority});

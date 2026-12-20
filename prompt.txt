@@ -2681,3 +2681,18 @@ no matching Script").
 Checked: eslint; Send with a half-typed address and then an amount
 stays alive, then a real send; a real coin send; a real Transfer Name.
 ---
+USER:
+look into the transferred domain showing the old record
+
+CLAUDE:
+wallet_db.js, the list of the wallet's names (ownedKeys): of two records
+of one name in the same block, the one whose coin is not spent is taken.
+Before, the pick between them was by list order, so a name registered
+and then edited or transferred within one block could show its old,
+spent record: marked spent, Edit and Transfer off. A coin is also
+counted spent when one of our own transactions spends it (the server
+does not mark a coin spent by an unconfirmed tx).
+Checked: eslint; dns/claude-test-mxuxwsop (registered and transferred in
+block 1936) showed the spent record 07c7af85:1, now shows d22bd942:0
+confirmed; a real Transfer Name of it went through.
+---
