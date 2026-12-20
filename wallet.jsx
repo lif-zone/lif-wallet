@@ -17,6 +17,7 @@ import {settings_get, settings_save, settings_cs_fetch,
   wallets_ver, wallets_on_change,
   hd_wallet, hd_path_def, hd_root, hd_xpub, hd_addr, addr_valid,
   _el, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize, wallet_tx_send,
+  wallet_mempool_del,
   kv_tx_send, kv_tx_edit, kv_tx_add,
   wallet_cache_clear, wallet_bal, wallet_locate_addr, wallet_locate_txid,
   kv_is_dns, LIF_SERVER_DEF, lif_server_get, lif_server_set,
@@ -841,6 +842,15 @@ function Wallet_add_screen({nav}){
   );
 }
 
+// a tx of the wallet's mempool that no server took yet
+const tx_unsent = (wallet, tx)=>{
+  const entry = wallet.ls.mempool?.[tx.tx_hash];
+  return !!entry && !entry.received && !entry.broadcast;
+};
+// the state of a tx that is not in a block
+const Tx_unconf = ({wallet, tx})=>tx_unsent(wallet, tx) ?
+  <span className="err">not sent yet</span> :
+  <span className="warn">unconfirmed</span>;
 const kv_color = kstatus=>kstatus=='confirmed'?'var(--ok)':kstatus=='receiving'?'var(--warn)':'var(--err)';
 
 function Kv_line({kv_key, kv_val, color, fontSize=13, mt=0}){
@@ -1014,7 +1024,7 @@ function Wallet_screen({wallet, nav}){
                     <span>
                       {tx.timestamp
                         ? new Date(tx.timestamp*1000).toLocaleString()
-                        : <span className="warn">unconfirmed</span>
+                        : <Tx_unconf wallet={wallet} tx={tx} />
                       }
                     </span>
                     <Amount sat={tx.amount} symbol={symbol} signed />
@@ -1993,11 +2003,35 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
   const {symbol} = netconf;
   const voutAddr = (vout)=>vout.scriptPubKey?.address
     || vout.scriptPubKey?.addresses?.[0] || '?';
+  const unsent = tx_unsent(wallet, tx);
+  const broadcast_error = wallet.ls.mempool?.[tx.tx_hash]?.broadcast_error;
+  const discard = async()=>{
+    wallet_mempool_del(wallet, tx.tx_hash);
+    await wallet_fetch(wallet, true);
+    nav.go('wallet_info');
+  };
   return (
     <Screen title={wallet.ls.name+' transaction'} wide>
       <div className="mt8">
-        <strong>Date:</strong> {date || <span className="warn">unconfirmed</span>}
+        <strong>Date:</strong> {date || <Tx_unconf wallet={wallet} tx={tx} />}
       </div>
+      {!(tx.height>0) &&
+        <div className="mt4">
+          <strong>In a mempool:</strong> {unsent ?
+            <span className="err">no</span> : <span className="warn">yes</span>}
+        </div>
+      }
+      {broadcast_error &&
+        <div className="mt4">
+          <strong>Last broadcast failed:</strong>{' '}
+          <span className="err">{broadcast_error}</span>
+        </div>
+      }
+      {unsent &&
+        <button onClick={discard} className="mt8 btn_danger">
+          Discard this transaction
+        </button>
+      }
       {tx.height>0 &&
         <div className="mt4"><strong>Block:</strong> {tx.height}</div>
       }
@@ -2366,7 +2400,6 @@ function Send_screen({wallet, nav}){
   const form = useForm({to: '', amount: 0});
   const {to: toAddress, amount: amountSat} = form.v;
   const {sending, send} = useSend(wallet, nav);
-  const [broadcasting, setBroadcasting] = useState(false);
   const [fee, setFee] = useState(0);
   const [psbtHex, setPsbtHex] = useState('');
   const [psbtPhase, setPsbtPhase] = useState(null);
@@ -2456,27 +2489,14 @@ function Send_screen({wallet, nav}){
     await esleep(2000);
     setCopied(false);
   };
-  const handleBroadcast = async()=>{
+  const handleBroadcast = ()=>{
     let hex = pasteInput.trim();
     if (!hex)
       return;
-    setBroadcasting(true);
-    try {
+    send(()=>{
       let tx = psbt_finalize(hex, network);
-      if (tx.error)
-        return await modal.alert('Broadcast failed: '+tx.error);
-      let txid = await wallet_tx_send(wallet, tx);
-      if (txid.error){
-        return await modal.alert('Broadcast failed, it is kept and will '+
-          'be tried again: '+txid.error);
-      }
-      await modal.alert('Transaction broadcast!\nTXID: '+txid);
-      nav.go('wallet_info');
-    } catch(err){
-      await modal.error(err);
-    } finally {
-      setBroadcasting(false);
-    }
+      return tx.error ? {error: 'Broadcast failed: '+tx.error} : {tx};
+    }, 'Transaction broadcast!');
   };
   if (psbtPhase=='show')
     return (
@@ -2509,7 +2529,7 @@ function Send_screen({wallet, nav}){
             className="field mt4 small mono"
           />
           <div className="row mt8">
-            <Send_button onClick={handleBroadcast} sending={broadcasting}
+            <Send_button onClick={handleBroadcast} sending={sending}
               disabled={!pasteInput.trim()} text="Broadcast"
               busy="Broadcasting…" />
             <button onClick={()=>setPsbtPhase(null)}>Back</button>
@@ -3205,13 +3225,16 @@ function useSend(wallet, nav){
       const txid = tx.getId();
       const ret = await wallet_tx_send(wallet, tx);
       if (ret.error){
-        return await modal.alert(<>Failed broadcasting the transaction. It
-          is kept, and will be tried again.
+        await modal.alert(<>{ret.rejected ?
+          'The server rejected the transaction.' :
+          'No connection to the server.'} It is kept in the wallet, and
+          will be tried again.
           <div className="mt8 small muted">Details: {ret.error}</div></>);
+      } else {
+        await modal.alert(<>{msg}<br/>TXID: {txid}{explorer_tx && <><br/>
+          <a href={explorer_tx+txid} target="_blank"
+            rel="noopener noreferrer">View in block explorer</a></>}</>);
       }
-      await modal.alert(<>{msg}<br/>TXID: {txid}{explorer_tx && <><br/>
-        <a href={explorer_tx+txid} target="_blank"
-          rel="noopener noreferrer">View in block explorer</a></>}</>);
       nav.go('wallet_info');
     } catch(err){
       await modal.error(err);

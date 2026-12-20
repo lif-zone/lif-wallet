@@ -231,6 +231,13 @@ export async function wallet_tx_send(wallet, tx){
   return ret;
 }
 
+// removes a tx from the wallet's mempool: its coins are free again at the
+// next fetch
+export function wallet_mempool_del(wallet, txid){
+  delete wallet.ls.mempool[txid];
+  wallets_save();
+}
+
 // hist: the histories of the wallet's addresses, as fetched now
 async function mempool_update(wallet, hist){
   const {netconf, ls: {mempool}} = wallet;

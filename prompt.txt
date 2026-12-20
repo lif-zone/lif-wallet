@@ -2726,3 +2726,21 @@ Checked: eslint; a real send online (entry: broadcast, received); a send
 with no server reachable: kept, counted in the balance and the list;
 after reconnect it was broadcast and listed by the server.
 ---
+USER:
+continue (step 2 of the wallet's mempool: the screens)
+
+CLAUDE:
+wallet.jsx: a tx of the wallet's mempool that no server took yet
+(tx_unsent()) shows red "not sent yet" in the transaction list and in
+the transaction view (Tx_unconf); other unconfirmed ones stay orange.
+The transaction view of an unconfirmed tx shows "In a mempool: yes/no",
+"Last broadcast failed: <reason>", and for an unsent one a "Discard
+this transaction" button (wallet_db.js wallet_mempool_del()).
+useSend(): when the first try fails the dialog says the server rejected
+it or there is no connection, that it is kept and will be tried again,
+and goes to the wallet like after a success. The PSBT Broadcast sends
+through useSend() (its own state and try/catch removed).
+Checked: eslint; a send with no server reachable: the dialog, the red
+row, the view (screenshot seen), Discard removes it and the balance is
+back; a real send online.
+---
