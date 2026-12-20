@@ -2874,3 +2874,16 @@ Tested on the BTC test wallet, headers 590093-595000 removed: downloaded
 and stored again; with a wrong hash for checkpoint 595000 on disk (put
 back after): 'checkpoint hash mismatch at 595000', nothing stored.
 ---
+USER:
+regarding LIF checkpoints - add LIF's 1000 and 1500 checkpoint to file.
+If BTC already progressed to next 5000 checkpoint - then also add it to
+checkpoint file
+
+CLAUDE:
+checkpoint.js: LIF checkpoints 1000 and 1500, BTC checkpoint 980000
+(the BTC chain is at 980959).
+The LIF hashes: from the headers two test profiles stored (linked from
+checkpoint 500; 1001 and 1501 have them as the previous hash). The BTC
+hash: the same from two public block explorers.
+Tested: the LIF test wallet and the BTC test wallet load, no mismatch.
+---
