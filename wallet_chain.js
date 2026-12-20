@@ -5,8 +5,9 @@ import {buf_from_hex, buf_to_hex, addr_sh, HD_SCAN_GAP,
 import {_el} from './electrum.js';
 import {hash256_pow, target_buf, target_rcmp, target_from_compact,
   target_to_compact} from './mine.js';
-import {hdr_get, hdr_put, hdr_get_tip, hdr_delete_above, tx_get, tx_put,
-  sh_history_get, sh_history_put} from './db_util.js';
+import {hdr_get, hdr_put, hdr_put_all, hdr_get_heights, hdr_get_tip,
+  hdr_delete_above, tx_get, tx_put, sh_history_get, sh_history_put}
+  from './db_util.js';
 import {CHECKPOINTS} from './checkpoint.js';
 import {OE} from 'lif-kernel/util';
 
@@ -376,21 +377,14 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
   // Remove heights we already have
   let missing = [];
   for (let [from, to] of ranges){
-    let run_start = null;
-    for (let h=from; h<=to; h++){
-      let existing = await hdr_get(net, h);
-      if (!existing){
-        if (run_start==null)
-          run_start = h;
-      } else {
-        if (run_start!=null){
-          missing.push([run_start, h-1]);
-          run_start = null;
-        }
-      }
+    let h = from;
+    for (let have of await hdr_get_heights(net, from, to)){
+      if (have>h)
+        missing.push([h, have-1]);
+      h = have+1;
     }
-    if (run_start!=null)
-      missing.push([run_start, to]);
+    if (h<=to)
+      missing.push([h, to]);
   }
   if (!missing.length)
     return {height: chain_height, count: 0};
@@ -407,6 +401,10 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
     let prev = await hdr_get(net, from-1);
     let prev_hash = prev && hdr_hash(prev.raw, pow);
     let linked = !!prev;
+    // the start of the period of from: for the bits of the headers of
+    // that period
+    let from_period = await hdr_get(net,
+      Math.floor(from / RETARGET_INTERVAL) * RETARGET_INTERVAL);
     for (let start = from; start<=to; ){
       let want = Math.min(BATCH_SIZE, to-start+1);
       let res = await el.block_headers(start, want);
@@ -434,8 +432,8 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
         // Validate bits against difficulty chain
         let period_start = Math.floor(h / RETARGET_INTERVAL)
           * RETARGET_INTERVAL;
-        let expected_hdr = period_start<from
-          ? await hdr_get(net, period_start) : hdrs[period_start-from];
+        let expected_hdr = period_start<from ? from_period
+          : hdrs[period_start-from];
         if (expected_hdr && hdr.bits!=expected_hdr.bits)
           return {error: 'bits mismatch at height '+h};
         hdrs.push(hdr);
@@ -448,8 +446,7 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
       return {error: 'prevHash mismatch at height '+next.height};
     if (full_spv && hdrs.length && !linked && !next)
       return {error: 'headers '+from+' not linked to a checkpoint'};
-    for (let hdr of hdrs)
-      await hdr_put(net, hdr.height, hdr);
+    await hdr_put_all(net, hdrs);
     total += hdrs.length;
   }
   if (total)

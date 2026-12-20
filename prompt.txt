@@ -2908,3 +2908,27 @@ medium 590093-590593, full 590093-595000. LIF test wallet at the tip
 (1944, last checkpoint 1500): light 1924-1944, medium and full
 1500-1944.
 ---
+USER:
+yes, do the speed fix: add a 'batching' number (global), maybe 500? the
+number of ops to batch before closing a write transaction.
+
+CLAUDE:
+db_util.js: DB_BATCH = 500; hdr_put_all(): the headers of a range
+stored 500 per write transaction. hdr_get_heights(): the stored heights
+of a range in one read.
+wallet_chain.js: wc_sync_headers(): the missing headers of a range from
+one read (was a read per height); the period start before a range read
+once (was once per header); a range stored with hdr_put_all().
+Measured, BTC test wallet, 4,908 headers missing: before the first
+header request 41 s -> 2 s (45,625 header reads -> 5), download and
+check 5 s -> 2.3 s, storing 10 s -> under 2 s.
+---
+USER:
+can you compare batch size of 100 to 500? if there is very little
+difference, I prefer 100.
+
+CLAUDE:
+db_util.js: DB_BATCH = 100. Measured, from the last headers received to
+all 4,908 stored (the check of the last 876 and the writes): batch 500:
+0.97 s; batch 100: 1.14 s and 0.96 s.
+---

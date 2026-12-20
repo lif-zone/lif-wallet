@@ -37,6 +37,22 @@ export async function hdr_get(net, height){
 export async function hdr_put(net, height, data){
   await db.put('headers', data, [net, height]);
 }
+// the ops of one write transaction
+const DB_BATCH = 100;
+export async function hdr_put_all(net, hdrs){
+  for (let i=0; i<hdrs.length; i+=DB_BATCH){
+    let tx = db.transaction('headers', 'readwrite');
+    for (let hdr of hdrs.slice(i, i+DB_BATCH))
+      tx.store.put(hdr, [net, hdr.height]);
+    await tx.done;
+  }
+}
+// the heights of the stored headers of from-to, ascending
+export async function hdr_get_heights(net, from, to){
+  let keys = await db.getAllKeys('headers',
+    IDBKeyRange.bound([net, from], [net, to]));
+  return keys.map(k=>k[1]);
+}
 export async function hdr_get_tip(net){
   let range = IDBKeyRange.bound([net, 0], [net, Infinity]);
   let tx = db.transaction('headers', 'readonly');
