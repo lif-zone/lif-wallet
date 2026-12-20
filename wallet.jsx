@@ -1677,6 +1677,48 @@ function Mine_progress({on, stats, symbol, successMsg, mode, status,
   );
 }
 
+// the rows that the tables of the miner and of the pool share.
+// mode: for the expected numbers while it is off
+function Mine_rows({info, stats, on, mode, symbol}){
+  const def_stats = !on && !stats.hps && mine_stats_calc_default(mode);
+  const hps = stats.hps || (on ? 0 : def_stats.hps);
+  const earn_hour = stats.earn_hour || (on ? 0 : def_stats.earn_hour);
+  return (
+    <>
+      <Row label="Speed Hash/second">
+        <strong>{hps.toLocaleString()+' H/s'}</strong>
+      </Row>
+      <Row label="Mined hashes">
+        <strong>
+          {(stats.total_h||0).toLocaleString()}
+          {' / '}
+          {(stats.win_h||0).toLocaleString()}
+        </strong>
+      </Row>
+      <Row label="Elapsed">
+        <strong>
+          {fmt_duration(info.elapsed||0)}
+          {' / '}
+          {fmt_duration(stats.win_time)}
+        </strong>
+      </Row>
+      <Row label="Expected earnings">
+        <strong>
+          <div>
+            Hour: <Amount sat={earn_hour} signed symbol={symbol}/>
+          </div>
+          <div>
+            Day: <Amount sat={earn_hour*24} signed symbol={symbol}/>
+          </div>
+          <div>
+            Month: <Amount sat={earn_hour*30*24} signed symbol={symbol}/>
+          </div>
+        </strong>
+      </Row>
+    </>
+  );
+}
+
 function Mine_screen({wallet, start}){
   const {netconf} = wallet;
   const {symbol} = netconf;
@@ -1687,10 +1729,6 @@ function Mine_screen({wallet, start}){
   const [mode, setMode] = useState(info.mode || 'instant');
   const cur_mode = on ? info.mode : mode;
   const stats = (info.stats_by_mode||{})[cur_mode] || {};
-  const def_stats = !on && !stats.hps && mine_stats_calc_default(cur_mode);
-  const hps = stats.hps || (on ? 0 : def_stats.hps);
-  const earn_hour = stats.earn_hour || (on ? 0 : def_stats.earn_hour);
-  const elapsed = info.elapsed ||= 0;
   const last_error = info.error ||= null;
   const status = info.status ||= null;
   useEffect(()=>{
@@ -1732,34 +1770,8 @@ function Mine_screen({wallet, start}){
               {' '}({stats.win_n||0} wins)
             </strong>
           </Row>
-          <Row label="Speed Hash/second"><strong>{hps.toLocaleString()+' H/s'}</strong></Row>
-          <Row label="Mined hashes">
-            <strong>
-              {(stats.total_h||0).toLocaleString()}
-              {' / '}
-              {(stats.win_h||0).toLocaleString()}
-            </strong>
-          </Row>
-          <Row label="Elapsed">
-            <strong>
-              {fmt_duration(elapsed)}
-              {' / '}
-              {fmt_duration(stats.win_time)}
-            </strong>
-          </Row>
-          <Row label="Expected earnings">
-            <strong>
-              <div>
-                Hour: <Amount sat={earn_hour} signed symbol={symbol}/>
-              </div>
-              <div>
-                Day: <Amount sat={earn_hour*24} signed symbol={symbol}/>
-              </div>
-              <div>
-                Month: <Amount sat={earn_hour*30*24} signed symbol={symbol}/>
-              </div>
-            </strong>
-          </Row>
+          <Mine_rows info={info} stats={stats} on={on} mode={cur_mode}
+            symbol={symbol} />
         </tbody>
       </table>
     </Screen>
@@ -1774,10 +1786,6 @@ function Mine_pool_screen({wallet}){
   const info = pool_state[id] ||= {};
   const on = info.on ||= false;
   const stats = info.stats ||= {};
-  const def_stats = !on && !stats.hps && mine_stats_calc_default('pool');
-  const hps = stats.hps || (on ? 0 : def_stats.hps);
-  const earn_hour = stats.earn_hour || (on ? 0 : def_stats.earn_hour);
-  const elapsed = info.elapsed ||= 0;
   const last_error = info.error ||= null;
   const status = info.status ||= null;
   const balance = wallet.c.balance ?? null;
@@ -1821,34 +1829,8 @@ function Mine_pool_screen({wallet}){
               }
             </strong>
           </Row>
-          <Row label="Speed Hash/second"><strong>{hps.toLocaleString()+' H/s'}</strong></Row>
-          <Row label="Mined hashes">
-<strong>
-              {(stats.total_h||0).toLocaleString()}
-              {' / '}
-              {(stats.win_h||0).toLocaleString()}
-            </strong>
-          </Row>
-          <Row label="Elapsed">
-<strong>
-              {fmt_duration(elapsed)}
-              {' / '}
-              {fmt_duration(stats.win_time)}
-            </strong>
-          </Row>
-          <Row label="Expected earnings">
-<strong>
-              <div>
-                Hour: <Amount sat={earn_hour} signed symbol={symbol}/>
-              </div>
-              <div>
-                Day: <Amount sat={earn_hour*24} signed symbol={symbol}/>
-              </div>
-              <div>
-                Month: <Amount sat={earn_hour*30*24} signed symbol={symbol}/>
-              </div>
-            </strong>
-          </Row>
+          <Mine_rows info={info} stats={stats} on={on} mode="pool"
+            symbol={symbol} />
         </tbody>
       </table>
     </Screen>

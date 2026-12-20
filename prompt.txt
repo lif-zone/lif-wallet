@@ -3066,3 +3066,14 @@ a result, and the miner did not see the reason).
 Tested: no peers: "Last status: no mining servers online ..." on the
 Mine screen; with the pool: the statuses of instant mining, no error.
 ---
+USER:
+(the miner's screen and the pool manager's screen have the same four
+table rows) yes, put the four common rows in one component
+
+CLAUDE:
+wallet.jsx: Mine_rows: the rows Speed, Mined hashes, Elapsed and
+Expected earnings, with the three lines that compute the speed and the
+earnings per hour. Mine_screen and Mine_pool_screen use it (the file is
+18 lines shorter).
+Tested: the text of both tables is the same before and after.
+---
