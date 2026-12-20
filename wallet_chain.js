@@ -126,7 +126,8 @@ async function fetch_header(el, pow, height){
 // Ensure validated difficulty chain from nearest checkpoint to target_height.
 // Fetches retarget boundary headers forward, validating and storing each.
 async function wc_ensure_difficulty_chain(netconf, target_height){
-  if (target_height<=0)
+  // up to the last checkpoint: the bits of a period are in its checkpoint
+  if (target_height<=checkpoint_latest(netconf).height)
     return {};
   let net = netconf.symbol;
   let pow = netconf.pow;

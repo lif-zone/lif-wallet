@@ -3096,3 +3096,16 @@ yes, delete hdr_get_range()
 CLAUDE:
 db_util.js: hdr_get_range() removed: it was never used.
 ---
+USER:
+(wc_ensure_difficulty_chain(): at or below the last checkpoint none of
+it is needed any more) yes, add that line in wallet_chain.js
+
+CLAUDE:
+wallet_chain.js: wc_ensure_difficulty_chain() returns at once when the
+height is not above the last checkpoint (the bits of a period are in
+its checkpoint). It replaces the height<=0 test.
+Tested: BTC test wallet, first load with the cache cleared: loaded in
+18 s, 12,621 headers stored, all from the ranges (before: 12,620 from
+the ranges and 2 single ones). LIF test wallet, above its last
+checkpoint: 1500-1946 as before.
+---
