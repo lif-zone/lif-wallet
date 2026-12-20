@@ -357,8 +357,10 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
   let ranges = tx_heights.map(h=>{
     let from, to;
     if (full_spv){
-      from = checkpoint_find(netconf, h).height;
+      // the hash links from h up to the checkpoint above prove its block.
+      // Above the last checkpoint: from it
       let cp_above = checkpoint_find_above(netconf, h);
+      from = cp_above ? h : checkpoint_find(netconf, h).height;
       to = cp_above
         ? Math.min(chain_height, cp_above.height)
         : Math.min(chain_height, h+HEADERS_FORWARD);

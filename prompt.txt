@@ -2843,3 +2843,16 @@ watch-only.
 Tested: watch-only domain view and the urls (no crash); watch-only send
 created, signed in the test wallet, broadcast (5798103499c6...).
 ---
+USER:
+(Full SPV downloads all headers between the checkpoint below a
+transaction and the checkpoint above it.) Download only from the
+transaction up to the checkpoint above: simple, trivial, correct, does
+not reduce security, and halves the download and processing time.
+
+CLAUDE:
+wallet_chain.js: wc_sync_headers(): in Full SPV the range of a
+transaction at height h starts at h, not at the checkpoint below. Above
+the last checkpoint it starts at the last checkpoint, as before.
+Tested: BTC test wallet, headers 590000-595000 removed: 590093-595000
+downloaded again (4908 headers, 3 requests), the wallet loads.
+---
