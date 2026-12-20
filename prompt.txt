@@ -2587,3 +2587,17 @@ was rejected ("insufficient priority"): reproduced with the test wallet.
 Checked: eslint; the same two-coin send went through; one real Edit
 Domain Name; a send of more than the balance still gets the mock fee.
 ---
+USER:
+now the mining pool payout fee - if there fee grows, simply the MINER
+POOL will pay it, so to keep the amount paid to the MINER USER as
+promised.
+
+CLAUDE:
+mine_pool.js: the payout is built with fee 0: the fee is measured on
+the pool's coins at payment; the miner gets the promised amount, a
+higher fee is on the pool. tx_create.js tx_fee_calc(): fee 0 gives the
+tx on the wallet's coins or its error (no fee: the mock tx for display).
+Checked: eslint; no broadcast: fee 0 on two coins gives a 2-input tx
+with a covering fee, on too large an amount "insufficient funds".
+A real pool payout was not run.
+---

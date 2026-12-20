@@ -440,8 +440,10 @@ export function mine_instant_pool({wallet, reward_share, target}){
         yield pay_wait;
       let wait = pay_wait = ewait();
       try {
+        // fee 0: the fee by the coins it is paid with; more than the
+        // fee promised to the miner is on the pool
         let tx = tx_send({wallet, saddr_to: addr, value: pay_reward-fee,
-          fee});
+          fee: 0});
         if (tx.err)
           return _err('failed payout to valid offer! serious bug!');
         pay_n++;

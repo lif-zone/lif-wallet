@@ -194,7 +194,7 @@ function tx_fund({wallet, p, in_sign=[], fee}){
 
 // the fee of a tx, and the tx: built on the wallet's coins, again and
 // again until the fee covers its size (more fee may need one more coin).
-// Without enough coins, or unsigned: on a mock tx.
+// Without enough coins, or unsigned: on a mock tx; fee 0: the error.
 // in_calc - prevent loops
 function tx_fee_calc(tx_fn, arg){
   const rate = arg.wallet.c.feeRate;
@@ -206,6 +206,8 @@ function tx_fee_calc(tx_fn, arg){
     if ((need = fee_calc(rate, tx.tx))<=fee)
       return tx;
   }
+  if (arg.fee===0)
+    return tx;
   tx = tx_fn({...arg, fee: null, in_calc: true});
   tx.fee = fee_calc(rate, tx.tx);
   return tx;
