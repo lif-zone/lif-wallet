@@ -2944,3 +2944,22 @@ bitcoin.lu.ke); the 196 that were in the file are unchanged.
 Tested: BTC test wallet, Full, transaction at 590093: downloads
 590093-591000 (908 headers; the checkpoint at 591000 matches).
 ---
+USER:
+(#3: the amount field in $ rounds to cents: an amount under half a cent
+is refused; after "Send all funds", a click in and out of the field
+gives "Insufficient balance"; the fee pencil left untouched shows
+"Fee: $0.00".) Make Amount_field use the same logic as Amount; a field
+that was not typed in keeps its exact value.
+
+CLAUDE:
+wallet.jsx: usd_fmt(): the $ text of Amount, now used by Amount and by
+Amount_field (was toFixed(2) in the field).
+Amount_field: shows the typed text while it is the value; else the
+value as text. The value is no longer replaced by its rounded text on
+blur or on a unit change (the string state, the two refs and the two
+effects are removed).
+Tested on the Send screen, nothing sent: $0.001 and $0.006 accepted;
+Send all funds, click in and out: Send stays on, and LIF shows the
+exact balance less the fee; pencil opened and left: the fee stays
+$0.00011; a typed fee of $0.0003 is taken.
+---

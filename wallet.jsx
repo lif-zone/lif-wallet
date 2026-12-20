@@ -2158,6 +2158,15 @@ function Mine_pool_on({wallet, onMinePool}){
 }
 
 const AMOUNT_MODES = ['usd', 'coin'];
+// a $ amount as text: rounded up to cents; under a cent: its first two
+// digits
+function usd_fmt(usd){
+  if (usd>=0.01)
+    return (Math.ceil(usd*100)/100).toFixed(2);
+  if (!usd)
+    return '0.00';
+  return usd.toFixed(Math.max(2, -Math.floor(Math.log10(usd))+1));
+}
 function Amount({sat, symbol, signed, cost}){
   const {mode, set_mode} = useContext(Amount_context);
   const sign = !signed ? null : sat>0 ? '' : sat<0 ? '-' : '';
@@ -2171,16 +2180,7 @@ function Amount({sat, symbol, signed, cost}){
   let content;
   if (mode=='usd'){
     const usd_price = OV(settings.netconf).find(nc=>nc.symbol==symbol)?.usd||0;
-    const usd_raw = Math.abs(sat)/1e8*usd_price;
-    let usd_str;
-    if (usd_raw>=0.01)
-      usd_str = (Math.ceil(usd_raw*100)/100).toFixed(2);
-    else if (usd_raw==0)
-      usd_str = '0.00';
-    else {
-      let digits = Math.max(2, -Math.floor(Math.log10(usd_raw))+1);
-      usd_str = usd_raw.toFixed(digits);
-    }
+    const usd_str = usd_fmt(Math.abs(sat)/1e8*usd_price);
     content = <>{sign}${usd_str}{sym}</>;
   } else {
     const [int, dec] = (Math.abs(sat)/1e8).toFixed(8).split('.');
@@ -2330,7 +2330,7 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
   const usd_price = OV(settings.netconf).find(nc=>nc.symbol==symbol)?.usd||0;
   const sat_to_str = (sat, m)=>{
     sat = sat||0;
-    if (m=='usd') return (sat/1e8*usd_price).toFixed(2);
+    if (m=='usd') return usd_fmt(sat/1e8*usd_price);
     if (m=='sat') return ''+Math.round(sat);
     return (sat/1e8).toFixed(8);
   };
@@ -2340,36 +2340,16 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
     if (m=='sat') return Math.round(n);
     return Math.round(n*1e8);
   };
-  const [str, setStr] = useState(()=>sat_to_str(value, mode));
-  const strRef = useRef(str);
-  strRef.current = str;
-  const prev_mode = useRef(mode);
-  const lastEmitted = useRef(str_to_sat(sat_to_str(value, mode), mode));
-  useEffect(()=>{
-    if (prev_mode.current==mode) return;
-    const sat = str_to_sat(strRef.current, prev_mode.current);
-    setStr(sat_to_str(sat, mode));
-    prev_mode.current = mode;
-  }, [mode]);
-  useEffect(()=>{
-    if (value!==lastEmitted.current)
-      setStr(sat_to_str(value, mode));
-  }, [value]);
-  const sat = str_to_sat(str, mode);
-  const valid = sat >= min;
+  // the typed text, while it is the value. Else the value as text: when
+  // it was set from outside (it stays exact), or the unit changed
+  const [typed, set_typed] = useState({});
+  const str = typed.mode==mode && str_to_sat(typed.str, mode)==value
+    ? typed.str : sat_to_str(value, mode);
+  const valid = (value||0)>=min;
   useEffect(()=>{ onValid?.(valid); }, [valid]);
   const handle_change = v=>{
-    setStr(v);
-    const s = str_to_sat(v, mode);
-    lastEmitted.current = s;
-    onChange(s);
-  };
-  const handle_blur = ()=>{
-    const s = str_to_sat(str, mode);
-    setStr(sat_to_str(s, mode));
-    lastEmitted.current = s;
-    onChange(s);
-    onBlur?.();
+    set_typed({str: v, mode});
+    onChange(str_to_sat(v, mode));
   };
   const unit_label = mode=='usd' ? '$ '+symbol : mode=='sat' ? 'sat '+symbol : symbol;
   const placeholder = mode=='usd' ? '0.00' : mode=='sat' ? '0' : '0.00000000';
@@ -2385,7 +2365,7 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
           placeholder={placeholder}
           value={str}
           onChange={e=>handle_change(e.target.value)}
-          onBlur={handle_blur}
+          onBlur={onBlur}
           autoFocus={autoFocus}
           className="flex1" style={{...(!valid && str && {borderColor: 'var(--err)'})}}
         />
