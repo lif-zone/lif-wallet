@@ -2668,3 +2668,16 @@ Checked: eslint; a throw forced inside the build of a real Send screen
 shows the dialog, a press outside closes it and the Send button is on
 again; one real send.
 ---
+USER:
+yes, fix the half-typed address crash
+
+CLAUDE:
+wallet.jsx: new fee_addr(wallet, addr): the address of a fee estimate is
+the typed one once it is valid, till then the wallet's own. Used by
+Send_screen, Send_coin_screen and Kv_send_screen (its own copy of this
+removed). Before, Send and Send coin estimated the fee with a half-typed
+address when the amount or the coins changed: the app went blank ("has
+no matching Script").
+Checked: eslint; Send with a half-typed address and then an amount
+stays alive, then a real send; a real coin send; a real Transfer Name.
+---

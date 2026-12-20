@@ -2070,6 +2070,11 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
   );
 }
 
+// the address of a fee estimate: the typed one once it is valid, till
+// then the wallet's own
+const fee_addr = (wallet, addr)=>addr_valid(wallet.network, addr) ? addr :
+  wallet.c.changeAddrInfo?.address;
+
 // the values of a form, and whether its fields are valid.
 // v: the values. set(name, value). valid: every field is valid.
 // field(name): the value, onChange and onValid of one field
@@ -2356,7 +2361,7 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
 // Send Screen
 function Send_screen({wallet, nav}){
   const modal = useModal();
-  const {netconf, network, c: {utxos=[], changeAddrInfo}} = wallet;
+  const {netconf, network, c: {utxos=[]}} = wallet;
   const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
   const form = useForm({to: '', amount: 0});
   const {to: toAddress, amount: amountSat} = form.v;
@@ -2375,7 +2380,7 @@ function Send_screen({wallet, nav}){
   const isValid = form.valid && amountSat+fee<=bal;
   useEffect(()=>{
     const value = amountSat || 1;
-    const saddr_to = toAddress || changeAddrInfo?.address;
+    const saddr_to = fee_addr(wallet, toAddress);
     if (!saddr_to)
       return;
     let r = is_watch
@@ -2566,7 +2571,7 @@ function Send_coin_screen({wallet, coin, nav}){
   const isValid = form.valid && coinOk;
   useEffect(()=>{
     const value = amountSat || 1;
-    const saddr_to = toAddress || changeAddrInfo.address;
+    const saddr_to = fee_addr(wallet, toAddress);
     setFee(tx_send({wallet: coinWallet, saddr_to, value}).fee || 0);
   }, [amountSat]);
   const handleSend = async()=>{
@@ -2819,9 +2824,7 @@ function Kv_add_raw_screen({wallet, nav}){
 // KV Name Transfer Screen
 function Kv_send_screen({wallet, kv_d, nav}){
   const form = useForm({to: ''});
-  // without a valid address yet: to the wallet itself, for the fee
-  const saddr_to = addr_valid(wallet.network, form.v.to) ? form.v.to :
-    wallet.c.changeAddrInfo.address;
+  const saddr_to = fee_addr(wallet, form.v.to);
   return (
     <Tx_form wallet={wallet} nav={nav} form={form} title="Transfer Name"
       build={fee=>kv_tx_send({wallet, kv_d, saddr_to, fee})}
