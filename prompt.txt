@@ -3026,3 +3026,24 @@ after): list "confirmed", page "390884 confirmations, not verified
 independently"; a rejected send: "Unconfirmed (not in a mempool)",
 then discarded.
 ---
+USER:
+(the difficulty of a header that reaches no checkpoint is not checked)
+When the checkpoints are every 1000 blocks (<=2016), there is a
+checkpoint in the same difficulty period: an absolute number to check
+against, before the other difficulty checks, and final. yes, add hash
+and bits to checkpoint.js
+
+CLAUDE:
+checkpoint.js: a checkpoint is [height, hash, bits] (983 lines; the
+file 81 KB -> 93 KB). The BTC bits: from the header of each checkpoint,
+taken only when the header's hash is the checkpoint's hash. LIF: the
+bits of the stored headers 500, 1000, 1500 (0x1d00ffff).
+wallet_chain.js: wc_sync_headers(): the bits of a downloaded header
+must be the bits of a checkpoint of its 2016 blocks period; without a
+checkpoint in the period: the bits of the start of the period, as
+before.
+Tested, BTC test wallet, Light (a range with no checkpoint): 21 headers
+stored; with wrong bits for checkpoint 590000 on disk (put back after):
+'bits mismatch at height 590093', nothing stored. Full on the BTC and
+the LIF test wallets: as before.
+---

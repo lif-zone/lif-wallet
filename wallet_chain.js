@@ -393,6 +393,9 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
   // stored header next to it (stored the same way)
   let pow = netconf.pow;
   let cps = new Map(CHECKPOINTS[net]||[]);
+  // by period start: the bits of a checkpoint of the period
+  let cp_bits = new Map((CHECKPOINTS[net]||[]).map(([h,, bits])=>
+    [Math.floor(h / RETARGET_INTERVAL) * RETARGET_INTERVAL, bits]));
   let latest_cp = checkpoint_latest(netconf);
   let max_ts = Math.floor(Date.now()/1000) + 24*60*60;
   let total = 0;
@@ -432,9 +435,11 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
         // Validate bits against difficulty chain
         let period_start = Math.floor(h / RETARGET_INTERVAL)
           * RETARGET_INTERVAL;
-        let expected_hdr = period_start<from ? from_period
-          : hdrs[period_start-from];
-        if (expected_hdr && hdr.bits!=expected_hdr.bits)
+        // the bits of a checkpoint of the period: final. Else of the
+        // start of the period
+        let bits = cp_bits.get(period_start) ?? (period_start<from
+          ? from_period : hdrs[period_start-from])?.bits;
+        if (bits!=null && hdr.bits!=bits)
           return {error: 'bits mismatch at height '+h};
         hdrs.push(hdr);
         prev_hash = hdr.hash;
