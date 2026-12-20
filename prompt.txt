@@ -2574,3 +2574,16 @@ was exactly the node's minimum, so a longer signature gave "rejected:
 insufficient priority" now and then.
 Checked: eslint, one real Edit Domain Name from the test wallet.
 ---
+USER:
+yes, reproduce it first, then make the change in tx_fee_calc()
+
+CLAUDE:
+tx_create.js tx_fee_calc(): the fee is measured on a tx built from the
+wallet's coins, built again until the fee covers its size; the mock tx
+only without enough coins or for an unsigned tx. The fee==0 branch is
+gone (same as no fee). Before, the estimate was always the mock tx with
+one input, so a send funded by two coins paid for 141 vbytes of 209 and
+was rejected ("insufficient priority"): reproduced with the test wallet.
+Checked: eslint; the same two-coin send went through; one real Edit
+Domain Name; a send of more than the balance still gets the mock fee.
+---

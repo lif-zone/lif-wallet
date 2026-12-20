@@ -192,21 +192,23 @@ function tx_fund({wallet, p, in_sign=[], fee}){
   return {utxos: in_sign, tx, pstb: p, fee, _fee: sum_in-sum_out};
 }
 
-// fee==null mock estimate, fee=0 fund real TX auto set fee
+// the fee of a tx, and the tx: built on the wallet's coins, again and
+// again until the fee covers its size (more fee may need one more coin).
+// Without enough coins, or unsigned: on a mock tx.
 // in_calc - prevent loops
 function tx_fee_calc(tx_fn, arg){
-  let {wallet, fee} = arg;
-  if (fee==null){
-    let tx = tx_fn({...arg, fee, in_calc: true});
-    if (tx.err)
+  const rate = arg.wallet.c.feeRate;
+  let tx;
+  for (let fee = 1, need; ; fee = need){
+    tx = tx_fn({...arg, fee, in_calc: true});
+    if (!tx.tx)
+      break;
+    if ((need = fee_calc(rate, tx.tx))<=fee)
       return tx;
-    tx.fee = fee_calc(wallet.c.feeRate, tx.tx);
-    return tx;
   }
-  // fee==0: real TX, auto set fee
-  let tx = tx_fn({...arg, fee: 1, in_calc: true});
-  fee = fee_calc(wallet.c.feeRate, tx.tx);
-  return tx_fn({...arg, fee, in_calc: true});
+  tx = tx_fn({...arg, fee: null, in_calc: true});
+  tx.fee = fee_calc(rate, tx.tx);
+  return tx;
 }
 
 export function tx_send({wallet, saddr_to, value, fee, in_calc}){
