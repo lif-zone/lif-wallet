@@ -1173,7 +1173,7 @@ function Wallet_settings_subscreen({wallet, nav}){
       <table className="w100 mt16">
         <tbody>
           <Row label="Type">
-{
+            {
               wallet.ls.type=='watch' ? 'Watch-only (Addresses)'
               : wallet.ls.type=='zpub' ? 'Watch-only (XPUB)'
               : 'HD Wallet'
@@ -1718,28 +1718,28 @@ function Mine_screen({wallet, start}){
       <table className="mt16">
         <tbody>
           <Row label="Mined">
-<strong>
+            <strong>
               <Amount sat={stats.win_v||0} signed symbol={symbol}/>
               {' '}({stats.win_n||0} wins)
             </strong>
           </Row>
           <Row label="Speed Hash/second"><strong>{hps.toLocaleString()+' H/s'}</strong></Row>
           <Row label="Mined hashes">
-<strong>
+            <strong>
               {(stats.total_h||0).toLocaleString()}
               {' / '}
               {(stats.win_h||0).toLocaleString()}
             </strong>
           </Row>
           <Row label="Elapsed">
-<strong>
+            <strong>
               {fmt_duration(elapsed)}
               {' / '}
               {fmt_duration(stats.win_time)}
             </strong>
           </Row>
           <Row label="Expected earnings">
-<strong>
+            <strong>
               <div>
                 Hour: <Amount sat={earn_hour} signed symbol={symbol}/>
               </div>
