@@ -9,8 +9,8 @@ import {mine, mine_worker_call, mine_steps,
   header_get_target, header_get_time, header_set_time,
   header_get_nonce, header_set_nonce, target_from_compact,
 } from './mine.js';
-import {tx_out_find, tx_broadcast, tx_send, wallet_fetch}
-  from './wallet_db.js';
+import {tx_out_find, tx_send, wallet_fetch, wallet_tx_send,
+  wallet_mempool_del} from './wallet_db.js';
 
 function _mine_steps(opt, steps=true){
   return steps && mine_slave_enable.includes('remote') ? mine_slave(opt) :
@@ -178,9 +178,10 @@ export function mine_slave({pow, header, min, max, target}){
   return yield done;
 }); }
 
-export function mine_instant({netconf, saddr, target}){
+export function mine_instant({wallet, saddr, target}){
   return etask(function*mine_instant(et)
 {
+  const {netconf} = wallet;
   const _err = err=>{
     err = ''+err;
     this.emit('status', {err});
@@ -256,9 +257,14 @@ export function mine_instant({netconf, saddr, target}){
     warn = {warn: 'pool cheat: paid only '+out.value+' - less than '
       +(reward-fee)+' promised (fee ', cheat: 1};
   }
-  let txid = yield tx_broadcast(netconf, _tx);
-  if (txid.error)
+  // into the wallet's mempool: without a connection to a broadcast server
+  // (ours, not the pool's) it is kept and tried again. Only a server
+  // that refuses it is on the pool.
+  let txid = _tx.getId();
+  if ((yield wallet_tx_send(wallet, _tx)).rejected){
+    wallet_mempool_del(wallet, txid);
     return _err_cheat('pool cheat: TX reward not accepted by mempool');
+  }
   rg.success++;
   console.log('success! new TX '+txid);
   _status('success');
@@ -450,10 +456,14 @@ export function mine_instant_pool({wallet, reward_share, target}){
         pay_v += pay_reward;
         _this.emit('pay', tx);
         do_update();
-        ret = yield tx_broadcast(netconf, tx.tx);
-        if (ret.error)
-          return _err('failed broadcast TX of payout to valid offer!');
+        // into the wallet's mempool: without a connection it is kept and
+        // tried again, and the miner broadcasts it too
+        ret = yield wallet_tx_send(wallet, tx.tx);
+        if (ret.rejected)
+          wallet_mempool_del(wallet, tx.tx.getId());
         yield wallet_fetch(wallet, true);
+        if (ret.rejected)
+          return _err('failed broadcast TX of payout to valid offer!');
         return {result: {tx: tx.tx.toHex(), txid: tx.tx.getId(),
           reward: pay_reward-fee, fee, addr: addr}};
       } finally {

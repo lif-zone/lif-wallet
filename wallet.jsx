@@ -223,7 +223,7 @@ function useMining(){
         let saddr = wallet.c.receiveAddress;
         let mine_et;
         if (mode=='instant')
-          mine_et = mine_instant({netconf, saddr, target});
+          mine_et = mine_instant({wallet, saddr, target});
         else
           mine_et = mine_solo({netconf, saddr, target});
         mine_et.on('status', status=>{
@@ -1524,7 +1524,7 @@ function Mine_fund({wallet, value, start, onEarned}){
       const target = target_get();
       while (runningRef.current){
         try {
-          const et = mine_instant({netconf, saddr, target});
+          const et = mine_instant({wallet, saddr, target});
           et.on('status', status=>setInfo(s=>{
             s = {...s};
             mine_status_set(s, status);

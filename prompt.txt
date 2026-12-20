@@ -2744,3 +2744,22 @@ Checked: eslint; a send with no server reachable: the dialog, the red
 row, the view (screenshot seen), Discard removes it and the balance is
 back; a real send online.
 ---
+USER:
+continue with the mining step. a disconnect of the miner (client) from
+the broadcast electrum server has nothing to do with the miner pool
+manager, its not his responsibility
+
+CLAUDE:
+Step 3 of the wallet's mempool: mining.
+mine_pool.js mine_instant() takes the wallet (not netconf) and puts the
+pool's reward tx in the wallet's mempool (wallet_tx_send()): with no
+connection to a broadcast server it is kept and tried again, and the
+mining succeeds; only a server that refuses the tx is a pool cheat (the
+tx is then removed). mine_instant_pool(): the payout goes into the
+pool's wallet's mempool; with no connection it is kept and the miner
+still gets the tx; a refused payout is removed and reported as before.
+tx_create.js: tx_broadcast() removed (nothing calls it; its storing of
+the tx is what the wallet's mempool does). wallet.jsx: the two
+mine_instant() calls pass the wallet.
+Checked: eslint; one real send. Mining was not run.
+---
