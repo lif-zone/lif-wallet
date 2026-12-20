@@ -1314,12 +1314,14 @@ function Sign_message_screen({wallet}){
     if (!message.trim())
       return void setResult({ok: false, msg: 'Enter a message'});
     let addr_info = addrs.find(a=>a.address==signAddr.trim());
-    if (!addr_info)
+    if (!addr_info){
       return void setResult({ok: false,
         msg: 'Address not found in this wallet'});
-    if (!addr_info.keyPair)
+    }
+    if (!addr_info.keyPair){
       return void setResult({ok: false,
         msg: 'No signing key for this address'});
+    }
     try {
       let sig = sign_message(message, addr_info.keyPair, network);
       setSig(sig);
@@ -1473,16 +1475,17 @@ function Sign_psbt_screen({wallet}){
     try {
       let psbt = bitcoin.Psbt.fromHex(hex, {network});
       let signed = psbt_sign(psbt, wallet);
-      if (!signed)
+      if (!signed){
         return void await modal.alert(
           'No inputs matched this wallet\'s addresses');
+      }
       setSignedHex(psbt.toHex());
       setPhase('show');
     } catch(e){
       await modal.alert('Failed to sign: '+e.message);
     }
   };
-  if (phase=='show')
+  if (phase=='show'){
     return (
       <Screen title="Signed PSBT">
         <p className="small muted">
@@ -1500,6 +1503,7 @@ function Sign_psbt_screen({wallet}){
         }
       </Screen>
     );
+  }
   return (
     <Screen title="Sign PSBT">
       <p className="small muted">
@@ -2562,7 +2566,7 @@ function Send_screen({wallet, nav}){
       return tx.error ? {error: 'Broadcast failed: '+tx.error} : {tx};
     }, 'Transaction broadcast!');
   };
-  if (psbtPhase=='show')
+  if (psbtPhase=='show'){
     return (
       <Screen title="Unsigned PSBT">
         <p className="small muted">
@@ -2611,6 +2615,7 @@ function Send_screen({wallet, nav}){
         )}
       </Screen>
     );
+  }
   return (
     <Screen title={'Send '+symbol+(is_watch ? ' (PSBT)' : '')}>
       <div className="row center">

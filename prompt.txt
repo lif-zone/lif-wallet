@@ -3123,3 +3123,15 @@ console messages of db_util.js, an error message of tx_create.js, a
 placeholder of wallet.jsx); and the table of checkpoint.js.
 Checked: each file compiled before and after gives the same code.
 ---
+USER:
+in tx_create.js - the statement in if() is now more than one line -
+needs { ... } - see my change. (the same in five older places of
+wallet.jsx:) yes
+
+CLAUDE:
+wallet.jsx: braces for the if whose statement is more than one line:
+the two returns of handleSign() in Sign_message_screen, the return of
+the sign handler in Sign_psbt_screen, and the two "return (a whole
+screen)" of Sign_psbt_screen and Send_screen.
+(tx_create.js: the user's own change.)
+---
