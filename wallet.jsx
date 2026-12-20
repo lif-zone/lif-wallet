@@ -1028,6 +1028,7 @@ function Wallet_screen({wallet, nav}){
                     <span>
                       {tx.timestamp
                         ? new Date(tx.timestamp*1000).toLocaleString()
+                        : tx.height>0 ? 'confirmed'
                         : <Tx_unconf wallet={wallet} tx={tx} />
                       }
                     </span>
@@ -2025,16 +2026,21 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
   };
   return (
     <Screen title={wallet.ls.name+' transaction'} wide>
-      <div className="mt8">
-        <strong>Date:</strong> {date || (tx.height>0 ? 'not known'
-          : <Tx_unconf wallet={wallet} tx={tx} />)}
-      </div>
-      {!(tx.height>0) &&
-        <div className="mt4">
-          <strong>In a mempool:</strong> {unsent ?
-            <span className="err">no</span> : <span className="warn">yes</span>}
-        </div>
+      {(date || tx.height>0) &&
+        <div className="mt8"><strong>Date:</strong> {date || 'not known'}</div>
       }
+      <div className="mt4">
+        <strong>Status:</strong>{' '}
+        {!(tx.height>0) ? (unsent ?
+          <span className="err">Unconfirmed (not in a mempool)</span> :
+          <span className="warn">Unconfirmed (in a mempool)</span>)
+        : <>
+          {!tx.confirmations ? 'Confirmed' : tx.confirmations==1 ?
+            '1 confirmation' : tx.confirmations+' confirmations'}
+          {!tx.verified &&
+            <span className="err">, not verified independently</span>}
+        </>}
+      </div>
       {broadcast_error &&
         <div className="mt4">
           <strong>Last broadcast failed:</strong>{' '}
@@ -2048,10 +2054,6 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
       }
       {tx.height>0 && <>
         <div className="mt4"><strong>Block:</strong> {tx.height}</div>
-        <div className="mt4">
-          <strong>Verified:</strong> {tx.verified ? 'yes'
-            : <span className="err">no</span>}
-        </div>
         {tx.verify_error &&
           <div className="mt4">
             <strong>Not verified:</strong>{' '}

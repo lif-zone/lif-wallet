@@ -429,7 +429,9 @@ async function _wallet_fetch(wallet, refresh){
       const {verified, error} = stored[tx.tx_hash];
       return {...tx, timestamp: tx.height>0 ? tsMap[tx.height] : null,
         amount: received-spent, fee, _vtx: {...vtx, vin: enrichedVin},
-        verified, verify_error: !verified && (error || hdr_res.error)};
+        verified, verify_error: !verified && (error || hdr_res.error),
+        confirmations: tx.height>0 && chain_height ?
+          chain_height-tx.height+1 : 0};
     });
     if (netconf.lif_kv){
       const keyMap = new Map();

@@ -3006,3 +3006,23 @@ checkpoint 591000 on disk (put back after) and the tx of block 590093
 not stored: "Date: not known | Verified: no | Not verified: checkpoint
 hash mismatch at 591000".
 ---
+USER:
+in the list just 'confirmed' and 'unconfirmed' (confirmed unverified
+for now will be 'confirmed'). in the TX details page, in the SAME LINE:
+'Unconfirmed (in a mempool)', 'Unconfirmed (not in a mempool)',
+'XXX confirmations', 'XXX confirmations, not verified independently'.
+yes, make it this way
+
+CLAUDE:
+wallet_db.js: a transaction gets confirmations (chain height less its
+block, plus one).
+wallet.jsx: Tx_info_screen: one "Status:" line with the four texts; it
+replaces "In a mempool: yes/no" and "Verified: yes/no". "Not verified:
+<reason>" and "Last broadcast failed" stay as their own lines. No Date
+line for a tx that is not in a block.
+The list: a tx in a block without a date shows "confirmed".
+Tested: "14624 confirmations"; wrong checkpoint 591000 (put back
+after): list "confirmed", page "390884 confirmations, not verified
+independently"; a rejected send: "Unconfirmed (not in a mempool)",
+then discarded.
+---
