@@ -306,7 +306,8 @@ export function psbt_finalize(psbt_hex, network){
   try {
     let psbt = bitcoin.Psbt.fromHex(psbt_hex, {network});
     psbt.finalizeAllInputs();
-    return psbt.extractTransaction();
+    // true: no 'overpriced fee' check, as in tx_psbt()
+    return psbt.extractTransaction(true);
   } catch(e){ // not a signed PSBT
     return {error: e.message};
   }
