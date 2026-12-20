@@ -526,7 +526,7 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
   const [txCount, setTxCount] = useState(wallet.c.transactions.length);
   const [keysOwned, setKeysOwned] = useState(wallet.c.ownedKeys.length);
   const [connErr, setConnErr] = useState(false);
-  const is_valid = wallet.ls.type=='watch' || wallet.ls.type=='zpub'
+  const is_valid = wallet_is_watch(wallet)
     || bip39.validateMnemonic(wallet.ls.mnemonic);
 
   const fetch_update = ()=>{
@@ -558,7 +558,7 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
 
   const symbol = netconf.symbol;
   const label = wallet.ls.name;
-  const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
+  const is_watch = wallet_is_watch(wallet);
   return (
     <div className="card" onClick={onClick}>
       <div className="row center bold">
@@ -894,7 +894,7 @@ function Wallet_screen({wallet, nav}){
     setOwnedKeys(wallet.c.ownedKeys);
     setAllAddrs(wallet.c.addrs);
   };
-  const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
+  const is_watch = wallet_is_watch(wallet);
   const prevRefreshTick = useRef(refreshTick);
   useEffect(()=>{
     if (!is_watch && !wallet.ls.xpriv
@@ -1128,7 +1128,7 @@ function Wallet_settings_subscreen({wallet, nav}){
     settings_save();
     setAdvanced(!!settings.ls.advanced);
   };
-  const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
+  const is_watch = wallet_is_watch(wallet);
   const hasPassphrase = !!wallet.ls.passphrase;
   const derivPath = wallet.ls.derivPath || hd_path_def(netconf);
   const xpub_str = useMemo(()=>{
@@ -2386,7 +2386,7 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
 function Send_screen({wallet, nav}){
   const modal = useModal();
   const {netconf, network, c: {utxos=[]}} = wallet;
-  const is_watch = wallet.ls.type=='watch' || wallet.ls.type=='zpub';
+  const is_watch = wallet_is_watch(wallet);
   const form = useForm({to: '', amount: 0});
   const {to: toAddress, amount: amountSat} = form.v;
   const {sending, send} = useSend(wallet, nav);
