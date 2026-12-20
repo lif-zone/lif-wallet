@@ -2932,3 +2932,15 @@ db_util.js: DB_BATCH = 100. Measured, from the last headers received to
 all 4,908 stored (the check of the last 876 and the writes): batch 500:
 0.97 s; batch 100: 1.14 s and 0.96 s.
 ---
+USER:
+Now - lets add Bitcoin checkpoints every 1000
+
+CLAUDE:
+checkpoint.js: BTC checkpoints every 1000 blocks, 1000 to 980000 (980,
+were 196 every 5000). The file: 21 KB -> 81 KB.
+The hashes: from mempool.space; all 980 the same on a second public
+block explorer (698 on blockstream.info, the other 282 on
+bitcoin.lu.ke); the 196 that were in the file are unchanged.
+Tested: BTC test wallet, Full, transaction at 590093: downloads
+590093-591000 (908 headers; the checkpoint at 591000 matches).
+---
