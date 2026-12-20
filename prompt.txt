@@ -2800,3 +2800,13 @@ block; half-typed address; forced throw dialog; offline send, its view,
 reconnect; discard of a rejected tx; the 12 screens walker; the flows
 walker; a fresh newcomer on /mine.
 ---
+USER:
+yes, remove the reading of the old urls
+
+CLAUDE:
+wallet.jsx path_init(): the old ?get_domain=NAME&webapp=SRC and ?mine
+urls are not read any more; only /get_domain?domain=NAME&webapp=SRC and
+/mine. An old url opens the home screen.
+Checked: eslint; the url checks: the new urls as before, the two old
+ones open the home screen.
+---

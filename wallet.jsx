@@ -316,13 +316,11 @@ function path_init(){
   ensure_lif_wallet();
   let path = [{name: 'home', args: {}}];
   let params = new URL(location.href).searchParams;
-  // /get_domain?domain=NAME&webapp=SRC and /mine.
-  // old: ?get_domain=NAME&webapp=SRC and ?mine
+  // /get_domain?domain=NAME&webapp=SRC and /mine
   let page = location.pathname.split('/').pop();
-  let domain = params.get(page=='get_domain' ? 'domain' : 'get_domain');
-  let get_domain = page=='get_domain' || !!domain;
+  let get_domain = page=='get_domain';
   let name = params.get('screen'), wallet_id = params.get('wallet');
-  if (get_domain || page=='mine' || params.has('mine')){
+  if (get_domain || page=='mine'){
     wallet_id = select_lif_wallet();
     name = get_domain ? 'wallet_get_domain' : 'wallet_mine';
   } else if (!screens[name] || screens_args.includes(name) ||
@@ -333,8 +331,9 @@ function path_init(){
   if (name==path[path.length-1].name)
     return path;
   // webapp: the website source the domain is asked for
-  path.push({name, args: get_domain ? {wallet_id, domain: domain||'',
-    webapp: params.get('webapp')||''} : {wallet_id}});
+  path.push({name, args: get_domain ? {wallet_id,
+    domain: params.get('domain')||'', webapp: params.get('webapp')||''} :
+    {wallet_id}});
   return path;
 }
 
