@@ -275,8 +275,10 @@ function tx_fund_unsigned({wallet, p, fee}){
   }
   if (sum_in<sum_out)
     return {error: 'insufficient funds'};
-  if (sum_in-sum_out>DUST_VAL)
-    p.addOutput({address: c.changeAddrInfo.address, value: BigInt(sum_in-sum_out)});
+  if (sum_in-sum_out>DUST_VAL){
+    p.addOutput({address: c.changeAddrInfo.address,
+      value: BigInt(sum_in-sum_out)});
+  }
   return {psbt: p, tx: tx_mock(wallet, p, p.inputCount), fee,
     _fee: sum_in-sum_out};
 }

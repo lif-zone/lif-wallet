@@ -3109,3 +3109,17 @@ Tested: BTC test wallet, first load with the cache cleared: loaded in
 the ranges and 2 single ones). LIF test wallet, above its last
 checkpoint: 1500-1946 as before.
 ---
+USER:
+Code lines over 79 columns. -> BUT - do it tastefully - so if its just
+long long constants, it does not improve readability to break them.
+
+CLAUDE:
+The 76 code lines over 79 columns are split: wallet.jsx (68), and
+mine_pool.js, tx_create.js, wallet_chain.js, wallet_db.js (8). Left
+whole, 12 lines of long constants: the genesis hashes, the two
+key-version rows and a commented-out server line of settings.js, the
+test header of mine.js, and the lines that are long by a text only (two
+console messages of db_util.js, an error message of tx_create.js, a
+placeholder of wallet.jsx); and the table of checkpoint.js.
+Checked: each file compiled before and after gives the same code.
+---

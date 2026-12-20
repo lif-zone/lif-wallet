@@ -51,7 +51,8 @@ function hdr_verify_pow(raw_hex, pow){
 
 // Validate bits field against retarget rules.
 // prev_hdr: the header at height-1 (required).
-// retarget_hdr: the header at the start of the previous period (height - RETARGET_INTERVAL),
+// retarget_hdr: the header at the start of the previous period
+//   (height - RETARGET_INTERVAL),
 //   required only at retarget boundaries (height % RETARGET_INTERVAL == 0).
 function hdr_validate_bits(hdr, prev_hdr, retarget_hdr){
   if (hdr.height==0)
@@ -150,7 +151,8 @@ async function wc_ensure_difficulty_chain(netconf, target_height){
       return {error: 'cached checkpoint hash mismatch at '+cp.height};
   }
   // If checkpoint is not on a boundary, ensure period-start header exists
-  let cp_boundary = Math.floor(cp.height / RETARGET_INTERVAL) * RETARGET_INTERVAL;
+  let cp_boundary = Math.floor(cp.height / RETARGET_INTERVAL)
+    * RETARGET_INTERVAL;
   if (cp.height!=cp_boundary && cp_boundary>0){
     let start_hdr = await hdr_get(net, cp_boundary);
     if (!start_hdr){
@@ -234,7 +236,8 @@ function merge_ranges(ranges){
   return merged;
 }
 
-// Detect and handle reorg. Returns {reorg: true, fork_height} or {reorg: false}.
+// Detect and handle reorg. Returns {reorg: true, fork_height} or
+// {reorg: false}.
 // Only commits if the new chain is longer and fully validated.
 async function wc_check_reorg(netconf, chain_height){
   let net = netconf.symbol;

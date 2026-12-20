@@ -453,7 +453,8 @@ function BrightWallet(){
           <h1 className="title" onClick={nav.home}>
             {wallet
               ? <Coin_icon netconf={wallet.netconf} size={32} />
-              : <img src={import.meta.resolve('./bright.ico')} className="icon32" />}
+              : <img src={import.meta.resolve('./bright.ico')}
+                  className="icon32" />}
             {wallet ? wallet.ls.name : 'LIF Wallet'}
           </h1>
         </div>
@@ -772,14 +773,19 @@ function Wallet_add_screen({nav}){
       <div className="mt16">
         <label>Coin:</label>
         <div className="col mt4">
-          {OE(netconfs).filter(([key])=>(settings.ls.devtools&&settings.ls.show_testnet)||!netconfs[key].test).map(([key, netconf])=>(
+          {OE(netconfs).filter(([key])=>
+            (settings.ls.devtools&&settings.ls.show_testnet) ||
+            !netconfs[key].test).map(([key, netconf])=>(
             <label key={key} className="row center pointer">
               <input
                 type="radio"
                 name="network"
                 value={key}
                 checked={networkKey==key}
-                onChange={()=>{ setNetworkKey(key); setDerivPath(hd_path_def(netconf)); }}
+                onChange={()=>{
+                  setNetworkKey(key);
+                  setDerivPath(hd_path_def(netconf));
+                }}
               />
               <Coin_icon netconf={netconf} />
               {netconf.symbol} {netconf.name}
@@ -821,7 +827,10 @@ function Wallet_add_screen({nav}){
           <div className="hash_box mt8 small mono break_all">
             {xprivKey}
           </div>
-          <button onClick={()=>{ setXprivKey(''); setMnemonicInput(bip39.generateMnemonic()); }}
+          <button onClick={()=>{
+              setXprivKey('');
+              setMnemonicInput(bip39.generateMnemonic());
+            }}
             className="mt8 small">
             Clear and use mnemonic instead
           </button>
@@ -855,7 +864,8 @@ const tx_unsent = (wallet, tx)=>{
 const Tx_unconf = ({wallet, tx})=>tx_unsent(wallet, tx) ?
   <span className="err">not sent yet</span> :
   <span className="warn">unconfirmed</span>;
-const kv_color = kstatus=>kstatus=='confirmed'?'var(--ok)':kstatus=='receiving'?'var(--warn)':'var(--err)';
+const kv_color = kstatus=>kstatus=='confirmed' ? 'var(--ok)' :
+  kstatus=='receiving' ? 'var(--warn)' : 'var(--err)';
 
 function Kv_line({kv_key, kv_val, color, fontSize=13, mt=0}){
   return (
@@ -883,7 +893,8 @@ function Wallet_screen({wallet, nav}){
   const modal = useModal();
   const {netconf} = wallet;
   const [balance, setBalance] = useState(wallet.c.balance ?? null);
-  const [transactions, setTransactions] = useState(wallet.c.transactions ?? []);
+  const [transactions, setTransactions] = useState(
+    wallet.c.transactions ?? []);
   const [ownedKeys, setOwnedKeys] = useState(wallet.c.ownedKeys ?? []);
   const [updating, setUpdating] = useState(false);
   const [connErr, setConnErr] = useState(false);
@@ -957,16 +968,27 @@ function Wallet_screen({wallet, nav}){
       </div>
       <div className="row wrap center mt16">
         <button onClick={()=>nav.go('wallet_receive')}>Receive</button>
-        {!is_watch && <button onClick={()=>nav.go('wallet_send')}>Send</button>}
-        {wallet.ls.type=='zpub' && <button onClick={()=>nav.go('wallet_send')}>Send (PSBT)</button>}
-        {!is_watch && netconf.lif_kv && <button onClick={()=>nav.go('wallet_get_domain')}>Get Domain Name</button>}
-        {!is_watch && netconf.lif_kv && settings.ls.advanced && <button onClick={()=>nav.go('wallet_kv_add_raw')}>Get Key/Val</button>}
+        {!is_watch &&
+          <button onClick={()=>nav.go('wallet_send')}>Send</button>}
+        {wallet.ls.type=='zpub' &&
+          <button onClick={()=>nav.go('wallet_send')}>Send (PSBT)</button>}
+        {!is_watch && netconf.lif_kv &&
+          <button onClick={()=>nav.go('wallet_get_domain')}>
+            Get Domain Name
+          </button>}
+        {!is_watch && netconf.lif_kv && settings.ls.advanced &&
+          <button onClick={()=>nav.go('wallet_kv_add_raw')}>
+            Get Key/Val
+          </button>}
         {!is_watch && netconf.lif_kv && <button onClick={onMine}>Mine</button>}
-        {!is_watch && netconf.lif_kv && settings.ls.advanced && <button onClick={onMinePool}>Mining pool</button>}
-        {!is_watch && netconf.lif_kv && settings.ls.devtools && transactions.some(tx=>!tx.timestamp) && (
+        {!is_watch && netconf.lif_kv && settings.ls.advanced &&
+          <button onClick={onMinePool}>Mining pool</button>}
+        {!is_watch && netconf.lif_kv && settings.ls.devtools &&
+          transactions.some(tx=>!tx.timestamp) && (
           <button onClick={async()=>{
             try {
-              let res = await fetch(lif_server_get()+'/mine', {method: 'POST'});
+              let res = await fetch(lif_server_get()+'/mine',
+                {method: 'POST'});
               if (!res.ok)
                 throw {message: res.statusText};
               setUpdating(true);
@@ -991,7 +1013,8 @@ function Wallet_screen({wallet, nav}){
                   _walletAddrs: new Set(allAddrs.map(a=>a.address))}})}
                 className="tx_row mt4"
               >
-                <Kv_line kv_key={k.key} kv_val={json(k.val)} color={kv_color(k._kstatus)} />
+                <Kv_line kv_key={k.key} kv_val={json(k.val)}
+                  color={kv_color(k._kstatus)} />
               </li>
             ))}
           </ul>
@@ -1003,7 +1026,9 @@ function Wallet_screen({wallet, nav}){
           <div>
             <p>No transactions in wallet.</p>
             {netconf.lif_kv &&
-              <button className="btn_main" onClick={()=>onMine()}>Mine and earn $LIF</button>
+              <button className="btn_main" onClick={()=>onMine()}>
+                Mine and earn $LIF
+              </button>
             }
           </div>
         ) : (
@@ -1015,7 +1040,8 @@ function Wallet_screen({wallet, nav}){
                 : [];
               const kvSent = netconf.lif_kv
                 ? (tx._vtx?.vout||[]).flatMap(v=>{
-                    const saddr = v.scriptPubKey?.address||v.scriptPubKey?.addresses?.[0];
+                    const saddr = v.scriptPubKey?.address ||
+                      v.scriptPubKey?.addresses?.[0];
                     return (v.lif_kv && !addrSet.has(saddr)) ? v.lif_kv : [];
                   })
                 : [];
@@ -1157,7 +1183,8 @@ function Wallet_settings_subscreen({wallet, nav}){
   return (
     <Screen title="Wallet Settings">
       {showDelete && (
-        <Wallet_delete onDelete={onDelete} onCancel={()=>setShowDelete(false)} />
+        <Wallet_delete onDelete={onDelete}
+          onCancel={()=>setShowDelete(false)} />
       )}
       {showXpub && xpub_str && (
         <Xpub_export xpub={xpub_str} />
@@ -1186,7 +1213,9 @@ function Wallet_settings_subscreen({wallet, nav}){
             <Row label="Passphrase">{hasPassphrase ? 'Yes' : 'No'}</Row>
           </>}
           {wallet.ls.type=='watch' && (
-            <Row label="Addresses" mono>{(wallet.ls.addresses||[]).join(', ')}</Row>
+            <Row label="Addresses" mono>
+              {(wallet.ls.addresses||[]).join(', ')}
+            </Row>
           )}
         </tbody>
       </table>
@@ -1195,13 +1224,19 @@ function Wallet_settings_subscreen({wallet, nav}){
           Advanced: {advanced ? 'On' : 'Off'}
         </button>
         {!is_watch && wallet.ls.mnemonic &&
-          <button onClick={()=>setShowBackup(true)}>Export/Backup Wallet</button>
+          <button onClick={()=>setShowBackup(true)}>
+            Export/Backup Wallet
+          </button>
         }
         {xpub_str &&
-          <button onClick={()=>setShowXpub(!showXpub)}>Export read-only wallet</button>
+          <button onClick={()=>setShowXpub(!showXpub)}>
+            Export read-only wallet
+          </button>
         }
         {!is_watch &&
-          <button onClick={()=>nav.go('wallet_sign_message')}>Sign Message</button>
+          <button onClick={()=>nav.go('wallet_sign_message')}>
+            Sign Message
+          </button>
         }
         {!is_watch &&
           <button onClick={()=>nav.go('wallet_sign_psbt')}>Sign PSBT</button>
@@ -1352,11 +1387,16 @@ function Sign_message_screen({wallet}){
             rows={4} placeholder="Enter the original message" />
           <Field label="Signature:" value={verifySig} onChange={setVerifySig}
             rows={3} placeholder="Paste base64 signature" mono />
-          <button onClick={handleVerify} className="mt8 btn_main">Verify</button>
+          <button onClick={handleVerify} className="mt8 btn_main">
+            Verify
+          </button>
         </div>
       )}
       {result && (
-        <p className="mt8" style={{color: result.ok ? 'var(--ok)' : 'var(--err)'}}>{result.msg}</p>
+        <p className="mt8"
+          style={{color: result.ok ? 'var(--ok)' : 'var(--err)'}}>
+          {result.msg}
+        </p>
       )}
     </Screen>
   );
@@ -1584,7 +1624,9 @@ function Mine_fund({wallet, value, start, onEarned}){
       {!successV && (
         <div className="mt8">
           {!on
-            ? <button className="btn_main" onClick={mine_start}>▶ Start mining</button>
+            ? <button className="btn_main" onClick={mine_start}>
+                ▶ Start mining
+              </button>
             : <button onClick={mine_stop}>⏹ Stop mining</button>
           }
         </div>
@@ -1735,7 +1777,8 @@ function Mine_screen({wallet, start}){
     if (start && !on)
       toggle(wallet, mode);
   }, []);
-  const mode_shares_blocks = (info.mode||mode)=='instant' ? 'Shares' : 'Blocks';
+  const mode_shares_blocks = (info.mode||mode)=='instant' ? 'Shares'
+    : 'Blocks';
   return (
     <Screen title="Mine for free">
       <button onClick={()=>toggle(wallet, mode)} className="mt8 btn_main">
@@ -1865,7 +1908,8 @@ function Kv_info_screen({wallet, kv_d, nav}){
         <div className="mt8">
           {domains.map(domain=>(
             <div key={domain}>
-              <a href={`https://${dns}.${domain}`} target="_blank" rel="noreferrer">
+              <a href={`https://${dns}.${domain}`} target="_blank"
+                rel="noreferrer">
                 https://{dns}.{domain}
               </a>
             </div>
@@ -1886,14 +1930,17 @@ function Kv_info_screen({wallet, kv_d, nav}){
               rows={5}
               value={editVal}
               onChange={e=>setEditVal(e.target.value)}
-              className="field mt4 small mono" style={{borderColor: jsonErr ? 'var(--err)' : undefined}}
+              className="field mt4 small mono"
+              style={{borderColor: jsonErr ? 'var(--err)' : undefined}}
             />
             {jsonErr && (
               <div className="mt4 small err">{jsonErr}</div>
             )}
             <div className="row mt8">
               <button className="btn_main" disabled={!!jsonErr}
-                onClick={()=>{ onEdit(editVal); setEditing(false); }}>Save</button>
+                onClick={()=>{ onEdit(editVal); setEditing(false); }}>
+                Save
+              </button>
               <button onClick={()=>setEditing(false)}>Cancel</button>
             </div>
           </>);
@@ -1904,10 +1951,15 @@ function Kv_info_screen({wallet, kv_d, nav}){
       {tx && (<>
         <div className="mt16">
           {date && <strong>Date: {date} </strong>}
-          <span className="small" style={{color: statusColor}}>{statusLabel}</span>
+          <span className="small" style={{color: statusColor}}>
+            {statusLabel}
+          </span>
         </div>
         <div className="row mt8">
-          {settings.ls.devtools && <button onClick={()=>nav.go('tx_info', {tx, walletAddrs: kv_d._walletAddrs})}>View Transaction</button>}
+          {settings.ls.devtools && <button onClick={()=>nav.go('tx_info',
+            {tx, walletAddrs: kv_d._walletAddrs})}>
+            View Transaction
+          </button>}
           {dns_name && <button
             onClick={()=>window.open(whois_url, '_blank', 'noopener')}>
             View WHOIS</button>}
@@ -1931,8 +1983,10 @@ function Coin_screen({wallet, coin, nav}){
   const transactions = wallet.c.transactions||[];
   const addrInfo = allAddrs.find(a=>a.address==address);
   const accountPath = ls.derivPath || hd_path_def(netconf);
-  const fullPath = addrInfo ? `${accountPath}/${addrInfo.chain}/${addrInfo.index}` : null;
-  const isSpent = !(utxos||[]).some(u=>u.tx_hash==txHash && u.tx_pos==voutIndex);
+  const fullPath = addrInfo ?
+    `${accountPath}/${addrInfo.chain}/${addrInfo.index}` : null;
+  const isSpent = !(utxos||[]).some(u=>
+    u.tx_hash==txHash && u.tx_pos==voutIndex);
   let spendingTx = null, spendingInputIdx = null;
   if (isSpent){
     for (const stx of (transactions||[])){
@@ -1952,7 +2006,8 @@ function Coin_screen({wallet, coin, nav}){
   let publicKey = null, privateKey = null;
   if (addrInfo){
     const root = hd_root(ls.mnemonic, netconf.network, ls.passphrase||'');
-    const info = hd_addr(netconf.network, root, accountPath, addrInfo.chain, addrInfo.index);
+    const info = hd_addr(netconf.network, root, accountPath,
+      addrInfo.chain, addrInfo.index);
     publicKey = buf_to_hex(info.keyPair.publicKey);
     if (showPrivKey)
       privateKey = buf_to_hex(info.keyPair.privateKey);
@@ -1966,7 +2021,9 @@ function Coin_screen({wallet, coin, nav}){
           <Row label="Value" mono>
             <Amount sat={value} symbol={netconf.symbol} />
           </Row>
-          <Row label="Status" mono>{isSpent ? 'Spent' : <span className="ok">Unspent</span>}</Row>
+          <Row label="Status" mono>
+            {isSpent ? 'Spent' : <span className="ok">Unspent</span>}
+          </Row>
           {isSpent && spendingTx && <>
             <Row label="Spending TX" mono>{spendingTx}</Row>
             <Row label="Spending input" mono>{spendingInputIdx}</Row>
@@ -2053,7 +2110,8 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
       }
       <div className="mt8"><strong>TXID: </strong>
         {netconf.explorer_tx && (
-          <a href={netconf.explorer_tx+tx.tx_hash} target="_blank" rel="noreferrer">
+          <a href={netconf.explorer_tx+tx.tx_hash} target="_blank"
+            rel="noreferrer">
             View on block explorer
           </a>
         )}
@@ -2067,16 +2125,20 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
           if (!vin.txid)
             return <div key={i} className="small muted">Coinbase</div>;
           const addr = vin._prevVout ? voutAddr(vin._prevVout) : '?';
-          const value = vin._prevVout ? Math.round(vin._prevVout.value*1e8) : null;
+          const value = vin._prevVout ?
+            Math.round(vin._prevVout.value*1e8) : null;
           const ours = walletAddrs.has(addr);
           const color = ours ? 'var(--err)' : 'inherit';
           return (
             <div key={i} className="mt4">
               <div className="small mono" style={{color}}>
-                {addr}{value!==null && <> <Amount sat={-value} symbol={symbol} signed /></>}{ours && ' ← yours'}
+                {addr}{value!==null &&
+                  <> <Amount sat={-value} symbol={symbol} signed /></>}
+                {ours && ' ← yours'}
               </div>
               {(vin._prevVout?.lif_kv||[]).map((kv, j)=>(
-                <Kv_line key={j} kv_key={kv.key} kv_val={json(kv.val)} color={color} fontSize={11} mt={2} />
+                <Kv_line key={j} kv_key={kv.key} kv_val={json(kv.val)}
+                  color={color} fontSize={11} mt={2} />
               ))}
             </div>
           );
@@ -2093,20 +2155,23 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
                 {addr} <Amount sat={value} symbol={symbol} signed />{ours && (
                   <span
                     className="ml4 link"
-                    onClick={()=>nav.go('coin_info', {coin: {txHash: tx.tx_hash,
-                      voutIndex: i, value, address: addr}})}
+                    onClick={()=>nav.go('coin_info', {coin: {
+                      txHash: tx.tx_hash, voutIndex: i, value,
+                      address: addr}})}
                   > ← yours</span>
                 )}
               </div>
               {(vout.lif_kv||[]).map((kv, j)=>(
-                <Kv_line key={j} kv_key={kv.key} kv_val={json(kv.val)} color={color} fontSize={11} mt={2} />
+                <Kv_line key={j} kv_key={kv.key} kv_val={json(kv.val)}
+                  color={color} fontSize={11} mt={2} />
               ))}
             </div>
           );
         })}
         {tx.fee>0 && (
           <div className="mt8">
-            <strong>Fee:</strong> <Amount sat={-tx.fee} symbol={symbol} signed />
+            <strong>Fee:</strong>{' '}
+            <Amount sat={-tx.fee} symbol={symbol} signed />
           </div>
         )}
       </>)}
@@ -2243,19 +2308,24 @@ function Fee_field({value, onChange, netconf}){
     <div className="row center mt8 small">
       <span className="muted">Fee:</span>
       {editing ? (
-        <Amount_field value={value} onChange={onChange} symbol={symbol} min={1} autoFocus
+        <Amount_field value={value} onChange={onChange} symbol={symbol}
+          min={1} autoFocus
           onBlur={()=>setEditing(false)} />
       ) : (
         <>
           <Amount sat={value} symbol={symbol} cost />
-          <button onClick={()=>setEditing(true)} className="btn_small">✎</button>
+          <button onClick={()=>setEditing(true)} className="btn_small">
+            ✎
+          </button>
         </>
       )}
     </div>
   );
 }
 
-function Addr_field({value, onChange, netconf, onValid, placeholder='Recipient address'}){
+function Addr_field({value, onChange, netconf, onValid,
+  placeholder='Recipient address'})
+{
   const modal = useModal();
   const valid = addr_valid(netconf.network, value);
   const err = value && !valid ? 'Invalid address' : '';
@@ -2328,7 +2398,9 @@ function Addr_field({value, onChange, netconf, onValid, placeholder='Recipient a
   );
 }
 
-function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocus}){
+function Amount_field({value, onChange, symbol, onValid, onBlur, min=0,
+  autoFocus})
+{
   const {mode, set_mode} = useContext(Amount_context);
   const usd_price = OV(settings.netconf).find(nc=>nc.symbol==symbol)?.usd||0;
   const sat_to_str = (sat, m)=>{
@@ -2354,7 +2426,8 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
     set_typed({str: v, mode});
     onChange(str_to_sat(v, mode));
   };
-  const unit_label = mode=='usd' ? '$ '+symbol : mode=='sat' ? 'sat '+symbol : symbol;
+  const unit_label = mode=='usd' ? '$ '+symbol : mode=='sat' ? 'sat '+symbol
+    : symbol;
   const placeholder = mode=='usd' ? '0.00' : mode=='sat' ? '0' : '0.00000000';
   const next_mode = e=>{
     e.stopPropagation();
@@ -2370,7 +2443,8 @@ function Amount_field({value, onChange, symbol, onValid, onBlur, min=0, autoFocu
           onChange={e=>handle_change(e.target.value)}
           onBlur={onBlur}
           autoFocus={autoFocus}
-          className="flex1" style={{...(!valid && str && {borderColor: 'var(--err)'})}}
+          className="flex1"
+          style={{...(!valid && str && {borderColor: 'var(--err)'})}}
         />
         <span onClick={next_mode}
           className="toggle amount_mode small mono nowrap">
@@ -2541,7 +2615,9 @@ function Send_screen({wallet, nav}){
     <Screen title={'Send '+symbol+(is_watch ? ' (PSBT)' : '')}>
       <div className="row center">
         <Balance_available bal={bal} symbol={symbol} cost={amountSat+fee} />
-        <button onClick={handleSendAll} className="btn_small nowrap">Send all funds</button>
+        <button onClick={handleSendAll} className="btn_small nowrap">
+          Send all funds
+        </button>
       </div>
       <Addr_field {...form.field('to')} netconf={netconf} />
       <Amount_field {...form.field('amount')} symbol={symbol} min={1} />
@@ -2551,7 +2627,8 @@ function Send_screen({wallet, nav}){
             className="mt8 btn_main">
             Create PSBT
           </button>
-        : <Send_button onClick={handleSend} sending={sending} disabled={!isValid}
+        : <Send_button onClick={handleSend} sending={sending}
+          disabled={!isValid}
           text="Send" busy="Sending…" />
       }
       {scanning && (
@@ -2572,11 +2649,13 @@ function Send_screen({wallet, nav}){
 function Send_coin_screen({wallet, coin, nav}){
   const {netconf, c: {changeAddrInfo}} = wallet;
   const coinWallet = useMemo(()=>{
-    const coinUtxo = (wallet.c.utxos||[]).find(u=>u.tx_hash==coin.txHash && u.tx_pos==coin.voutIndex);
+    const coinUtxo = (wallet.c.utxos||[]).find(u=>
+      u.tx_hash==coin.txHash && u.tx_pos==coin.voutIndex);
     return {...wallet, c: {...wallet.c, utxos: coinUtxo ? [coinUtxo] : []}};
   }, []);
   const [fee, setFee] = useState(()=>{
-    const r = tx_send({wallet: coinWallet, saddr_to: changeAddrInfo.address, value: 1});
+    const r = tx_send({wallet: coinWallet,
+      saddr_to: changeAddrInfo.address, value: 1});
     return r.fee || 0;
   });
   const form = useForm({to: '', amount: Math.max(1, coin.value - fee)});
@@ -2659,7 +2738,9 @@ function Wallet_backup({wallet, onCancel, force}){
       )}
       {phase=='show' && (
         <div className="row mt8">
-          <button onClick={()=>setPhase('verify')}>I wrote it down on paper</button>
+          <button onClick={()=>setPhase('verify')}>
+            I wrote it down on paper
+          </button>
           {onCancel && <button onClick={onCancel}>Cancel</button>}
         </div>
       )}
@@ -2672,7 +2753,8 @@ function Wallet_backup({wallet, onCancel, force}){
           <Field label="Re-enter your seed words from your backup:"
             value={input} onChange={setInput} rows={4}
             placeholder="Type your seed words here" mono />
-          <button className="mt8 btn_main" disabled={!words_match} onClick={handle_continue}>
+          <button className="mt8 btn_main" disabled={!words_match}
+            onClick={handle_continue}>
             Continue
           </button>
         </>
@@ -2815,11 +2897,15 @@ function Kv_add_raw_screen({wallet, nav}){
       valid={!!kv_key.trim() && !!kv_val.trim() && nameStatus!='taken' &&
         !valError}
       sent="Key/value sent!" text="Send" busy="Sending…">
-      <Field label="Key:" value={kv_key} onChange={v=>form.set('key', v.trim())}
+      <Field label="Key:" value={kv_key}
+        onChange={v=>form.set('key', v.trim())}
         placeholder="e.g. dns/myname" mono>
-        {nameStatus=='checking' && <div className="mt4 small muted">Checking…</div>}
-        {nameStatus=='available' && <div className="mt4 small ok">Available</div>}
-        {nameStatus=='taken' && <div className="mt4 small err">Already taken</div>}
+        {nameStatus=='checking' &&
+          <div className="mt4 small muted">Checking…</div>}
+        {nameStatus=='available' &&
+          <div className="mt4 small ok">Available</div>}
+        {nameStatus=='taken' &&
+          <div className="mt4 small err">Already taken</div>}
       </Field>
       <Field label="Value:" value={kv_val}
         onChange={v=>{
@@ -2956,7 +3042,9 @@ function Settings_screen({nav}){
       <p className="mt4 small muted">
         Configure the ElectrumX server URL for each network.
       </p>
-      {OE(netconfs).filter(([key])=>(devtools&&settings.ls.show_testnet)||!netconfs[key]?.test).map(([key, nc])=>(
+      {OE(netconfs).filter(([key])=>
+        (devtools&&settings.ls.show_testnet) || !netconfs[key]?.test)
+        .map(([key, nc])=>(
         <div key={key} className="mt16">
           <label className="bold">{nc.name}:</label>
           <div className="row mt4">
@@ -2965,16 +3053,22 @@ function Settings_screen({nav}){
               onChange={e=>set_electrum(v=>({...v, [key]: e.target.value}))}
               className="flex1 small mono"
             />
-            <button className="btn_round" onClick={()=>handleReset(key)} title="Reset to default">↺</button>
+            <button className="btn_round" onClick={()=>handleReset(key)}
+              title="Reset to default">↺</button>
           </div>
         </div>
       ))}
-      <button onClick={handleSave} className="mt24 btn_main">Save Settings</button>
+      <button onClick={handleSave} className="mt24 btn_main">
+        Save Settings
+      </button>
       <h3 className="mt24">Locate Address</h3>
       <div className="row mt4">
         <input
           value={locateAddr}
-          onChange={e=>{ setLocateAddr(e.target.value); setLocateResult(null); }}
+          onChange={e=>{
+            setLocateAddr(e.target.value);
+            setLocateResult(null);
+          }}
           onKeyDown={e=>e.key=='Enter' && handleLocate()}
           placeholder="bc1… lif1… or txid"
           className="flex1 small mono"
@@ -2988,7 +3082,8 @@ function Settings_screen({nav}){
         <div className="mt8">
           {locateResult.txs.length ? 'Found in' : 'Belongs to'}{' '}
           <span
-            onClick={()=>onLocateAddr(locateResult.wallet.ls.id, null, locateResult.walletAddrs)}
+            onClick={()=>onLocateAddr(locateResult.wallet.ls.id, null,
+              locateResult.walletAddrs)}
             className="link"
           >
             {locateResult.wallet.ls.name}
@@ -3006,7 +3101,8 @@ function Settings_screen({nav}){
           {locateResult.txs.map((tx, i)=>(
             <div key={i} className="mt4">
               <span
-                onClick={()=>onLocateAddr(locateResult.wallet.ls.id, tx, locateResult.walletAddrs)}
+                onClick={()=>onLocateAddr(locateResult.wallet.ls.id, tx,
+                  locateResult.walletAddrs)}
                 className="link small mono"
               >
                 {tx.tx_hash}
@@ -3044,7 +3140,9 @@ function Settings_screen({nav}){
           Enable Developer Tools
         </label>
         {devtools && (
-          <button onClick={()=>nav.go('devtools')} className="mt8">Developer Tools</button>
+          <button onClick={()=>nav.go('devtools')} className="mt8">
+            Developer Tools
+          </button>
         )}
       </div>
     </Screen>
@@ -3057,8 +3155,10 @@ function Devtools_screen(){
   const [lifnode_cmd, set_lifnode_cmd] = useState(null);
   const [lifnode_res, set_lifnode_res] = useState(null);
   const [dev_target, set_dev_target] = useState(()=>!!settings.ls.dev_target);
-  const [show_testnet, set_show_testnet] = useState(()=>!!settings.ls.show_testnet);
-  const [mine_slave, set_mine_slave] = useState(()=>settings.ls.mine_slave||'');
+  const [show_testnet, set_show_testnet] = useState(()=>
+    !!settings.ls.show_testnet);
+  const [mine_slave, set_mine_slave] = useState(()=>
+    settings.ls.mine_slave||'');
   const on_dev_target_toggle = v=>{
     settings.ls.dev_target = !!v;
     set_dev_target(v);
@@ -3133,7 +3233,9 @@ function Devtools_screen(){
             placeholder={LIF_SERVER_DEF}
             className="flex1 small mono"
           />
-          <button className="btn_round" onClick={()=>handleServerChange(LIF_SERVER_DEF)} title="Reset to default">↺</button>
+          <button className="btn_round"
+            onClick={()=>handleServerChange(LIF_SERVER_DEF)}
+            title="Reset to default">↺</button>
         </div>
       </div>
       <div className="row mt16">
@@ -3284,6 +3386,10 @@ const screens_args = ['tx_info', 'coin_info', 'send_coin', 'kv_info',
   'kv_send', 'kv_edit'];
 
 function App(){
-  return <Amount_provider><Modal_provider><BrightWallet /></Modal_provider></Amount_provider>;
+  return (
+    <Amount_provider><Modal_provider>
+      <BrightWallet />
+    </Modal_provider></Amount_provider>
+  );
 }
 export default App;

@@ -93,12 +93,14 @@ function mine_steps_alt({pow, header, target, min, max}){
       assert(checksum==_checksum,
         'invalid checksum mismatch: calc '+_checksum+' got '+checksum);
       // do accurate comparison to target, not just simple bit-mask zero bits
-      let ret = mine({pow, header: b_header, min: nonce, max: nonce+1, target});
+      let ret = mine({pow, header: b_header, min: nonce, max: nonce+1,
+        target});
       if (!ret){
         console.log('target not good enough.');
         console.log('mask:     '+mask);
         console.log('chehksum: '+checksum);
-        let target_s = target_from_compact(target).toString(16).padStart(64, 0);
+        let target_s = target_from_compact(target).toString(16)
+          .padStart(64, 0);
         console.log('target:   '+target_s);
         return;
       }
