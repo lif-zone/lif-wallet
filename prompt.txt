@@ -3047,3 +3047,22 @@ stored; with wrong bits for checkpoint 590000 on disk (put back after):
 'bits mismatch at height 590093', nothing stored. Full on the BTC and
 the LIF test wallets: as before.
 ---
+USER:
+yes, rename {err} to {error} in the mining part (the throw is a
+different item)
+
+CLAUDE:
+mine_pool.js: the results and the status events of the solo miner, the
+instant miner and the pool are {error} (were {err}): 'failed mining',
+'failed submitting new block', the two _err() helpers, 'offer was
+already presented', the pool's catch.
+wallet.jsx: the mining screens read status.error and info.error;
+Mine_progress has the prop error; the catch of a mining task returns
+{error}.
+A refusal of the pool now reaches the miner as an rpc error: rpc.js
+sends a method's {error} as the error of the call, and the miner
+already checks template.error and tx_ret.error ({err} went through as
+a result, and the miner did not see the reason).
+Tested: no peers: "Last status: no mining servers online ..." on the
+Mine screen; with the pool: the statuses of instant mining, no error.
+---

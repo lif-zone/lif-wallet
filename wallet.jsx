@@ -252,7 +252,7 @@ function useMining(){
         try {
           ret = yield mine_et;
         } catch(err){ CEL(err);
-          ret = {err: ''+err};
+          ret = {error: ''+err};
         }
         if (mode=='instant' && ret.tx){
           cur_stats.win_n++;
@@ -1580,7 +1580,7 @@ function Mine_fund({wallet, value, start, onEarned}){
     <div>
       <Mine_progress on={on} stats={stats} symbol={symbol}
         successMsg={successMsg} mode="instant" status={info.status}
-        err={info.err} />
+        error={info.error} />
       {!successV && (
         <div className="mt8">
           {!on
@@ -1629,17 +1629,19 @@ function fmt_mine_time(seconds){
 const mine_status_active = status=>status=='mining' ||
   status=='starting mining pool';
 
-// status: an event of a mining task, {status} or {err}. An error keeps the
+// status: an event of a mining task, {status} or {error}. An error keeps the
 // phase it happened in, and stays until the task is past its setup again.
 function mine_status_set(info, status){
-  if (status.err)
-    return void(info.err = status.err);
+  if (status.error)
+    return void(info.error = status.error);
   if (mine_status_active(status.status))
-    info.err = null;
+    info.error = null;
   info.status = status.status;
 }
 
-function Mine_progress({on, stats, symbol, successMsg, mode, status, err}){
+function Mine_progress({on, stats, symbol, successMsg, mode, status,
+  error})
+{
   const progress = successMsg ? 100 : (on ? mine_percent(stats)*100 : 0);
   const def = mode && mine_defaults[mode] || {};
   const reward = stats.reward || def.reward || 0;
@@ -1666,9 +1668,9 @@ function Mine_progress({on, stats, symbol, successMsg, mode, status, err}){
           </div>
         )
       }
-      {err && (
+      {error && (
         <div className="mt8 small err">
-          Last status: {err}
+          Last status: {error}
         </div>
       )}
     </div>
@@ -1689,7 +1691,7 @@ function Mine_screen({wallet, start}){
   const hps = stats.hps || (on ? 0 : def_stats.hps);
   const earn_hour = stats.earn_hour || (on ? 0 : def_stats.earn_hour);
   const elapsed = info.elapsed ||= 0;
-  const last_err = info.err ||= null;
+  const last_error = info.error ||= null;
   const status = info.status ||= null;
   useEffect(()=>{
     if (start && !on)
@@ -1718,7 +1720,7 @@ function Mine_screen({wallet, start}){
         ))}
       </div>
       <Mine_progress on={on} stats={stats} symbol={symbol} mode={cur_mode}
-        status={status} err={last_err} />
+        status={status} error={last_error} />
       {wallet.ls.mnemonic &&
         <Wallet_backup wallet={wallet} />
       }
@@ -1776,7 +1778,7 @@ function Mine_pool_screen({wallet}){
   const hps = stats.hps || (on ? 0 : def_stats.hps);
   const earn_hour = stats.earn_hour || (on ? 0 : def_stats.earn_hour);
   const elapsed = info.elapsed ||= 0;
-  const last_err = info.err ||= null;
+  const last_error = info.error ||= null;
   const status = info.status ||= null;
   const balance = wallet.c.balance ?? null;
   const sufficient = balance!==null && balance>=50*1e8;
@@ -1793,7 +1795,7 @@ function Mine_pool_screen({wallet}){
         {on ? '⏹ Stop mining pool' : '▶ Start mining pool'}
       </button>
       <Mine_progress on={on} stats={stats} symbol={symbol} status={status}
-        err={last_err} />
+        error={last_error} />
       <table className="mt16">
         <tbody>
           <Row label="Blocks mined">

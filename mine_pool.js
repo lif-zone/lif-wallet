@@ -38,14 +38,14 @@ export function mine_solo({netconf, saddr, min, max, target, steps=true}){
   let mine_ret = yield mine_et;
   console.log('mine_res', mine_ret);
   if (!mine_ret.found)
-    return {err: 'failed mining', ...mine_ret};
+    return {error: 'failed mining', ...mine_ret};
   console.log('submitting new block');
   _status('submitting winning block');
   mine_ret.header = buf_to_hex(mine_ret.header);
   let ret = yield el.mine_submit_header(mine_ret.header);
   console.log('mine_submit res', ret);
   if (!ret?.height)
-    return {err: 'failed submitting new block', ...(ret||{})};
+    return {error: 'failed submitting new block', ...(ret||{})};
   console.log('success! new block height '+ret.height);
   _status('success');
   return {...ret, reward};
@@ -182,10 +182,10 @@ export function mine_instant({wallet, saddr, target}){
   return etask(function*mine_instant(et)
 {
   const {netconf} = wallet;
-  const _err = err=>{
-    err = ''+err;
-    this.emit('status', {err});
-    return {err};
+  const _err = error=>{
+    error = ''+error;
+    this.emit('status', {error});
+    return {error};
   };
   const _err_cheat = err=>{
     rg.cheat++;
@@ -295,10 +295,10 @@ export function mine_instant_pool({wallet, reward_share, target}){
     slave_listen.on('update', up=>_this.emit('update', up));
     return slave_listen;
   }
-  const _err = err=>{
-    err = ''+err;
-    this.emit('status', {err});
-    return {err};
+  const _err = error=>{
+    error = ''+error;
+    this.emit('status', {error});
+    return {error};
   };
   _status('connecting');
   let submit_err_n = 0, submit_err = '';
@@ -429,7 +429,7 @@ export function mine_instant_pool({wallet, reward_share, target}){
         return _err('no offer for nonce range');
       let win = offer.win.find(w=>w.time==time && w.nonce==nonce);
       if (win)
-        return {err: 'offer was already presented'};
+        return {error: 'offer was already presented'};
       win = {time, nonce, time_local: date_time(), header: h};
       if (!header_match(_h, header))
         return _err('header fields do not match offer');
@@ -475,7 +475,7 @@ export function mine_instant_pool({wallet, reward_share, target}){
       do_update();
     }
   } catch(err){ CEL(err);
-    return {err: ''+err};
+    return {error: ''+err};
   }
 }); }
 
