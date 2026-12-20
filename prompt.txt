@@ -2976,3 +2976,15 @@ cache; the broadcast of the rest is in that second run).
 Tested: conflict exit on the test wallet: right after the refresh that
 removes the entry, the balance and the 22 coins are the right ones.
 ---
+USER:
+(#5: Sign Message keeps the old signature on screen next to a new
+error.) yes, clear the signature on Sign and on edit
+
+CLAUDE:
+wallet.jsx: Sign_message_screen: the signature is cleared when Sign is
+pressed, and the signature and its result when the address or the
+message is edited.
+Tested: signed (88 chars); message edited: no signature; signed again;
+address edited: no signature; Sign with a foreign address: the error,
+no signature.
+---

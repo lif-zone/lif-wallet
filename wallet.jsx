@@ -1265,7 +1265,13 @@ function Sign_message_screen({wallet}){
   const [copied, setCopied] = useState(false);
   const {netconf, network} = wallet;
   const addrs = wallet.c.addrs||[];
+  // an edit: the signature and its result are not of the fields any more
+  useEffect(()=>{
+    setSig('');
+    setResult(null);
+  }, [signAddr, message]);
   const handleSign = ()=>{
+    setSig('');
     setResult(null);
     if (!signAddr.trim())
       return void setResult({ok: false, msg: 'Enter an address'});
