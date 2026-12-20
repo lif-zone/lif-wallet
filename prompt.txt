@@ -2601,3 +2601,17 @@ Checked: eslint; no broadcast: fee 0 on two coins gives a 2-input tx
 with a covering fee, on too large an amount "insufficient funds".
 A real pool payout was not run.
 ---
+USER:
+fix the watch-only wallet fee estimate
+
+CLAUDE:
+tx_create.js: tx_fund_unsigned() also returns tx: a mock signed tx with
+the same outputs and the same number of inputs (new tx_mock()), so
+tx_fee_calc() measures the fee of a watch-only send on the coins that
+fund it. Before, the estimate was always a mock with one input, too low
+when the send needs two or more coins.
+Checked: eslint; no broadcast, on the test wallet's coins: the unsigned
+estimate has 1 input for a small send and 2 for a two-coin one, with
+the fee of the signed estimate (one vbyte apart); too large an amount
+still gets the mock fee. Not run in the browser with a watch-only wallet.
+---

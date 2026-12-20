@@ -194,7 +194,7 @@ function tx_fund({wallet, p, in_sign=[], fee}){
 
 // the fee of a tx, and the tx: built on the wallet's coins, again and
 // again until the fee covers its size (more fee may need one more coin).
-// Without enough coins, or unsigned: on a mock tx; fee 0: the error.
+// Without enough coins: on a mock tx; fee 0: the error.
 // in_calc - prevent loops
 function tx_fee_calc(tx_fn, arg){
   const rate = arg.wallet.c.feeRate;
@@ -231,23 +231,30 @@ export function tx_send_unsigned({wallet, saddr_to, value, fee, in_calc}){
   return tx_fund_unsigned({wallet, p, fee});
 }
 
+// a mock signed tx with the outputs of p and n_in inputs: for its size
+function tx_mock({netconf: {mock}, network}, p, n_in){
+  const pe = tx_psbt(network);
+  const script = bitcoin.address.toOutputScript(mock.address, network);
+  let value = 0n;
+  for (const o of p.txOutputs){
+    pe.addOutput(o);
+    value += o.value;
+  }
+  for (let i=0; i<n_in; i++, value = 0n)
+    pe.addInput({hash: mock.tx_hash, index: i, witnessUtxo: {value, script}});
+  pe.signAllInputs(mock.keyPair);
+  pe.finalizeAllInputs();
+  return pe.extractTransaction();
+}
+
+// tx: a mock signed one, for the fee
 function tx_fund_unsigned({wallet, p, fee}){
-  const {c, netconf, network} = wallet;
+  const {c, network} = wallet;
   const _sum_out = Number(
     p.txOutputs.reduce((sum, output)=>sum+output.value, 0n));
   if (fee==null){
-    let {mock} = netconf;
-    let pe = tx_psbt(network);
-    for (let o of p.txOutputs)
-      pe.addOutput(o);
-    pe.addInput({hash: mock.tx_hash, index: 0,
-      witnessUtxo: {value: BigInt(_sum_out+1),
-      script: bitcoin.address.toOutputScript(mock.address, network)}});
-    pe.addOutput({address: mock.address, value: 1n});
-    pe.signInput(0, mock.keyPair);
-    pe.finalizeAllInputs();
-    let tx = pe.extractTransaction();
-    return {tx, fee};
+    p.addOutput({address: wallet.netconf.mock.address, value: 1n});
+    return {tx: tx_mock(wallet, p, 1), fee};
   }
   fee ||= 1;
   const sum_out = _sum_out+fee;
@@ -287,7 +294,8 @@ function tx_fund_unsigned({wallet, p, fee}){
     return {err: 'insufficient funds'};
   if (sum_in-sum_out>DUST_VAL)
     p.addOutput({address: c.changeAddrInfo.address, value: BigInt(sum_in-sum_out)});
-  return {psbt: p, fee, _fee: sum_in-sum_out};
+  return {psbt: p, tx: tx_mock(wallet, p, p.inputCount), fee,
+    _fee: sum_in-sum_out};
 }
 
 export function psbt_sign(psbt, wallet){
