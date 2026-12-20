@@ -2824,3 +2824,22 @@ the three shadows and the modal backdrop to match. The yellow (--sun),
 and ok/err/warn are as before (unconfirmed stays orange).
 Checked: screenshots of home, wallet and Send.
 ---
+USER:
+Start by solving #1 and #2
+(#1: watch-only wallet: the domain screens crash to a blank page with
+"Need Signer to sign input". #2: watch-only wallet: Broadcast of a signed
+LIF transaction always fails on the library's fee-rate warning.)
+
+CLAUDE:
+#1 wallet.jsx: a wallet without keys no longer reaches a screen that
+signs. wallet_is_watch(). Kv_info_screen: no Edit and no Transfer Domain
+Name; Coin_screen: no Send. path_init(): a url of wallet_get_domain or
+wallet_kv_add_raw (screens_sign) with a watch-only wallet opens home.
+/get_domain and /mine: select_lif_wallet() skips watch-only wallets, and
+ensure_lif_wallet() makes a wallet when the only LIF wallets are
+watch-only.
+#2 tx_create.js: psbt_finalize(): extractTransaction(true), no
+'overpriced fee' check, as tx_psbt() does for the wallet's own sends.
+Tested: watch-only domain view and the urls (no crash); watch-only send
+created, signed in the test wallet, broadcast (5798103499c6...).
+---

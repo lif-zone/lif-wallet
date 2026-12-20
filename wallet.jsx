@@ -86,9 +86,12 @@ function Modal_provider({children}){
 function useModal(){ return useContext(Modal_context); }
 
 // Ensure at least one LIF wallet exists
+// a wallet without keys: it cannot sign
+const wallet_is_watch = w=>w.ls.type=='watch' || w.ls.type=='zpub';
+
 function ensure_lif_wallet(){
   const all = OV(wallets_get());
-  if (all.some(w=>w.ls.network=='lif'))
+  if (all.some(w=>w.ls.network=='lif' && !wallet_is_watch(w)))
     return;
   const mnemonic = bip39.generateMnemonic();
   const id = Date.now().toString();
@@ -98,7 +101,8 @@ function ensure_lif_wallet(){
 
 // Select the best LIF wallet (highest balance)
 function select_lif_wallet(){
-  const lif = OV(wallets_get()).filter(w=>w.ls.network=='lif');
+  const lif = OV(wallets_get()).filter(w=>w.ls.network=='lif' &&
+    !wallet_is_watch(w));
   if (lif.length<=1)
     return lif[0]?.ls.id;
   let best = lif.reduce((a, b)=>
@@ -324,7 +328,8 @@ function path_init(){
     wallet_id = select_lif_wallet();
     name = get_domain ? 'wallet_get_domain' : 'wallet_mine';
   } else if (!screens[name] || screens_args.includes(name) ||
-    !wallet_get(wallet_id)==!screens_no_wallet.includes(name))
+    !wallet_get(wallet_id)==!screens_no_wallet.includes(name) ||
+    screens_sign.includes(name) && wallet_is_watch(wallet_get(wallet_id)))
     return path;
   if (wallet_id)
     path.push({name: 'wallet_info', args: {wallet_id}});
@@ -1842,7 +1847,7 @@ function Mine_pool_screen({wallet}){
 }
 
 // Key Detail Screen
-function Kv_info_screen({kv_d, nav}){
+function Kv_info_screen({wallet, kv_d, nav}){
   const onEdit = val=>
     nav.go('kv_edit', {kv_d: {...kv_d, _val_orig: kv_d.val, val}});
   const tx = kv_d._tx;
@@ -1879,7 +1884,8 @@ function Kv_info_screen({kv_d, nav}){
       <div className="mt16">
         <div className="row center">
           <strong>Value:</strong>
-          {!editing && !isSpent && <button onClick={startEdit} className="btn_small">Edit</button>}
+          {!editing && !isSpent && !wallet_is_watch(wallet) &&
+            <button onClick={startEdit} className="btn_small">Edit</button>}
         </div>
         {editing ? (()=>{
           let jsonErr = null;
@@ -1914,10 +1920,11 @@ function Kv_info_screen({kv_d, nav}){
           {dns_name && <button
             onClick={()=>window.open(whois_url, '_blank', 'noopener')}>
             View WHOIS</button>}
-          <button onClick={()=>nav.go('kv_send', {kv_d})} disabled={isSpent}
+          {!wallet_is_watch(wallet) && <button
+            onClick={()=>nav.go('kv_send', {kv_d})} disabled={isSpent}
             className="btn_danger">
             Transfer Domain Name
-          </button>
+          </button>}
         </div>
       </>)}
     </Screen>
@@ -1982,7 +1989,8 @@ function Coin_screen({wallet, coin, nav}){
         </tbody>
       </table>
       <div className="row mt16">
-        {!isSpent && <button onClick={()=>nav.go('send_coin', {coin})}>Send</button>}
+        {!isSpent && !wallet_is_watch(wallet) &&
+          <button onClick={()=>nav.go('send_coin', {coin})}>Send</button>}
         {addrInfo && (
           <button onClick={()=>setShowPrivKey(v=>!v)}>
             {showPrivKey ? 'Hide private key' : 'View private key'}
@@ -3294,6 +3302,8 @@ const screens = {
 // the screens that have no wallet, and those a url cannot open: they show
 // a transaction, a coin or a domain that the screen before gave them
 const screens_no_wallet = ['home', 'wallet_add', 'settings', 'devtools'];
+// the screens a url can open that sign: not for a wallet without keys
+const screens_sign = ['wallet_get_domain', 'wallet_kv_add_raw'];
 const screens_args = ['tx_info', 'coin_info', 'send_coin', 'kv_info',
   'kv_send', 'kv_edit'];
 
