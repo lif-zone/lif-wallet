@@ -3090,3 +3090,9 @@ Tested: the watch-only wallet shows Receive and Send (PSBT) and the
 domain view as before; the screens of the test wallet open with no page
 error.
 ---
+USER:
+yes, delete hdr_get_range()
+
+CLAUDE:
+db_util.js: hdr_get_range() removed: it was never used.
+---

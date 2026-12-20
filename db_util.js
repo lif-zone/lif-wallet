@@ -59,10 +59,6 @@ export async function hdr_get_tip(net){
   let cursor = await tx.objectStore('headers').openCursor(range, 'prev');
   return cursor?.value ?? null;
 }
-export async function hdr_get_range(net, from, to){
-  let range = IDBKeyRange.bound([net, from], [net, to]);
-  return await db.getAll('headers', range);
-}
 export async function hdr_delete_above(net, height){
   let range = IDBKeyRange.bound([net, height+1], [net, Infinity]);
   let tx = db.transaction('headers', 'readwrite');
