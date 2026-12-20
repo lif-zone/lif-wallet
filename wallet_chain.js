@@ -8,6 +8,7 @@ import {hash256_pow, target_buf, target_rcmp, target_from_compact,
 import {hdr_get, hdr_put, hdr_get_tip, hdr_delete_above, tx_get, tx_put,
   sh_history_get, sh_history_put} from './db_util.js';
 import {CHECKPOINTS} from './checkpoint.js';
+import {OE} from 'lif-kernel/util';
 
 const HEADERS_FORWARD = 20;
 const HEADERS_BACKWARD = 20;
@@ -546,8 +547,14 @@ export async function wc_tx_get_verbose(netconf, txid){
     return entry.verbose;
   let el = _el(netconf);
   let verbose = await el.tx_get(txid, true);
-  if (verbose?.error)
-    return verbose;
+  if (verbose?.error){
+    // a tx no server has (of the wallet's mempool): what its data tells
+    if (!entry?.raw)
+      return verbose;
+    let {outputs, inputs} = tx_parse_outputs(entry.raw, netconf.network);
+    return {txid, vin: inputs, vout: outputs.map(o=>({n: o.index,
+      value: o.value/1e8, scriptPubKey: {address: o.address}}))};
+  }
   if (entry)
     entry.verbose = verbose;
   else
@@ -579,18 +586,77 @@ export async function wc_get_tx(txid){
 
 // Step 5: wc versions of wallet_db functions
 
+// The wallet's mempool (txid -> {raw}) by scripthash: sh -> [txid], for
+// the addresses its transactions pay to and spend from. Stores them as
+// unconfirmed transactions, for the balance and the coins.
+export async function wc_mempool_sh(netconf, mempool){
+  let network = netconf.network;
+  let by_sh = new Map();
+  for (let [txid, {raw}] of OE(mempool)){
+    let {outputs, inputs} = tx_parse_outputs(raw, network);
+    let addrs = outputs.map(o=>o.address);
+    for (let inp of inputs){
+      let prev = await tx_get(inp.txid);
+      if (prev?.raw){
+        addrs.push(tx_parse_outputs(prev.raw, network).outputs[inp.vout]
+          .address);
+      }
+    }
+    for (let addr of new Set(addrs)){
+      if (!addr)
+        continue;
+      let sh = addr_sh(addr, network);
+      by_sh.set(sh, [...by_sh.get(sh)||[], txid]);
+    }
+    if (!await tx_get(txid))
+      await tx_put(txid, {txid, raw, height: 0, verified: false});
+  }
+  return by_sh;
+}
+
+// The txids of the wallet's mempool that can not confirm any more: a
+// confirmed tx of hist spent one of their coins
+export async function wc_mempool_conflict(netconf, mempool, hist){
+  let network = netconf.network;
+  let spent = new Set();
+  for (let h of hist){
+    if (!(h.height>0) || mempool[h.tx_hash])
+      continue;
+    let entry = await tx_get(h.tx_hash);
+    if (!entry?.raw)
+      continue;
+    for (let inp of tx_parse_outputs(entry.raw, network).inputs)
+      spent.add(inp.txid+':'+inp.vout);
+  }
+  return OE(mempool).filter(([txid, {raw}])=>
+    tx_parse_outputs(raw, network).inputs.some(inp=>
+    spent.has(inp.txid+':'+inp.vout))).map(([txid])=>txid);
+}
+
 // Fetch sh history from electrum if stale (checked_height < chain_height)
-// refresh=true ignores checked_height, always re-queries
-async function sh_history_fetch(netconf, sh, chain_height, refresh){
+// refresh=true ignores checked_height, always re-queries.
+// mempool: wc_mempool_sh(). Its transactions that the server did not list
+// are added as {local: true}
+async function sh_history_fetch(netconf, sh, chain_height, refresh, mempool){
   let cached = await sh_history_get(sh);
-  if (cached && !refresh && cached.checked_height>=chain_height)
-    return cached.entries;
-  let el = _el(netconf);
-  let history = await el.sh_get_history(sh);
-  if (history?.error)
-    return cached?.entries || [];
-  await sh_history_put(sh, {entries: history, checked_height: chain_height});
-  return history;
+  let entries = cached?.entries || [];
+  let height = cached?.checked_height;
+  let put;
+  if (!cached || refresh || !(height>=chain_height)){
+    let history = await _el(netconf).sh_get_history(sh);
+    if (!history?.error)
+      [entries, height, put] = [history, chain_height, true];
+  }
+  let local = [...new Set(mempool?.get(sh))].filter(tx_hash=>
+    !entries.some(e=>!e.local && e.tx_hash==tx_hash));
+  if (local.length || entries.some(e=>e.local)){
+    entries = [...entries.filter(e=>!e.local),
+      ...local.map(tx_hash=>({tx_hash, height: 0, local: true}))];
+    put = true;
+  }
+  if (put)
+    await sh_history_put(sh, {entries, checked_height: height});
+  return entries;
 }
 
 // HD scan — cache-first, fetches from electrum only what's missing
@@ -598,7 +664,7 @@ async function sh_history_fetch(netconf, sh, chain_height, refresh){
 // Returns used addresses+histories only. Does NOT fetch TXes (caller does
 // that after syncing headers so merkle proofs can be verified).
 export async function wc_hd_scan(netconf, root, accountPath, chain,
-  chain_height, refresh)
+  chain_height, refresh, mempool)
 {
   let network = netconf.network;
   let used = [];
@@ -609,7 +675,7 @@ export async function wc_hd_scan(netconf, root, accountPath, chain,
       (_, i)=>hd_addr(network, root, accountPath, chain, start+i));
     let hists = await Promise.all(entries.map(e=>
       sh_history_fetch(netconf, addr_sh(e.address, network),
-        chain_height, refresh)));
+        chain_height, refresh, mempool)));
     let anyUsed = false;
     for (let i=0; i<HD_SCAN_GAP; i++){
       let hist = hists[i];
@@ -627,7 +693,9 @@ export async function wc_hd_scan(netconf, root, accountPath, chain,
 }
 
 // HD scan using public-only node (for zpub watch-only wallets)
-export async function wc_zpub_scan(netconf, node, chain, chain_height, refresh){
+export async function wc_zpub_scan(netconf, node, chain, chain_height,
+  refresh, mempool)
+{
   let network = netconf.network;
   let used = [];
   let lastUsed = -1;
@@ -637,7 +705,7 @@ export async function wc_zpub_scan(netconf, node, chain, chain_height, refresh){
       (_, i)=>xpub_derive_addr(network, node, chain, start+i));
     let hists = await Promise.all(entries.map(e=>
       sh_history_fetch(netconf, addr_sh(e.address, network),
-        chain_height, refresh)));
+        chain_height, refresh, mempool)));
     let anyUsed = false;
     for (let i=0; i<HD_SCAN_GAP; i++){
       let hist = hists[i];
@@ -655,11 +723,14 @@ export async function wc_zpub_scan(netconf, node, chain, chain_height, refresh){
 }
 
 // Scan explicit addresses (for address watch-only wallets)
-export async function wc_addr_scan(netconf, addresses, chain_height, refresh){
+export async function wc_addr_scan(netconf, addresses, chain_height,
+  refresh, mempool)
+{
   let network = netconf.network;
   let used = [];
   let hists = await Promise.all(addresses.map(addr=>
-    sh_history_fetch(netconf, addr_sh(addr, network), chain_height, refresh)));
+    sh_history_fetch(netconf, addr_sh(addr, network), chain_height, refresh,
+      mempool)));
   for (let i=0; i<addresses.length; i++){
     let hist = hists[i];
     used.push({address: addresses[i], chain: 0, index: i, hist: hist || []});

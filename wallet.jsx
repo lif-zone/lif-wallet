@@ -16,8 +16,8 @@ import {settings_get, settings_save, settings_cs_fetch,
   wallet_add, wallet_del, wallet_update, wallets_get, wallet_get,
   wallets_ver, wallets_on_change,
   hd_wallet, hd_path_def, hd_root, hd_xpub, hd_addr, addr_valid,
-  _el, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize_broadcast,
-  kv_tx_send, kv_tx_edit, kv_tx_add, tx_broadcast,
+  _el, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize, wallet_tx_send,
+  kv_tx_send, kv_tx_edit, kv_tx_add,
   wallet_cache_clear, wallet_bal, wallet_locate_addr, wallet_locate_txid,
   kv_is_dns, LIF_SERVER_DEF, lif_server_get, lif_server_set,
   buf_to_hex, db_clear_all, parse_xpub, parse_xkey, xpub_derive_addr,
@@ -2462,9 +2462,14 @@ function Send_screen({wallet, nav}){
       return;
     setBroadcasting(true);
     try {
-      let txid = await psbt_finalize_broadcast(hex, netconf);
-      if (txid.error)
-        return await modal.alert('Broadcast failed: '+txid.error);
+      let tx = psbt_finalize(hex, network);
+      if (tx.error)
+        return await modal.alert('Broadcast failed: '+tx.error);
+      let txid = await wallet_tx_send(wallet, tx);
+      if (txid.error){
+        return await modal.alert('Broadcast failed, it is kept and will '+
+          'be tried again: '+txid.error);
+      }
       await modal.alert('Transaction broadcast!\nTXID: '+txid);
       nav.go('wallet_info');
     } catch(err){
@@ -3198,9 +3203,10 @@ function useSend(wallet, nav){
       if (error)
         return await modal.alert(error);
       const txid = tx.getId();
-      const ret = await tx_broadcast(wallet.netconf, tx);
+      const ret = await wallet_tx_send(wallet, tx);
       if (ret.error){
-        return await modal.alert(<>Failed broadcasting the transaction.
+        return await modal.alert(<>Failed broadcasting the transaction. It
+          is kept, and will be tried again.
           <div className="mt8 small muted">Details: {ret.error}</div></>);
       }
       await modal.alert(<>{msg}<br/>TXID: {txid}{explorer_tx && <><br/>

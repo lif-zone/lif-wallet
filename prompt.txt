@@ -2696,3 +2696,33 @@ Checked: eslint; dns/claude-test-mxuxwsop (registered and transferred in
 block 1936) showed the spent record 07c7af85:1, now shows d22bd942:0
 confirmed; a real Transfer Name of it went through.
 ---
+USER:
+The wallet's mempool: outgoing transactions are queued and broadcast
+again for up to 7 days, until in a block. Fields per entry: received,
+broadcast, broadcast_error, and a timestamp. A rejected tx stays and
+keeps being tried. A tx received only from a server's mempool is not
+broadcast by us. start with the wallet's mempool itself
+
+CLAUDE:
+Step 1 of 3 (screens and mining are next).
+wallet_db.js: ls.mempool, txid -> {raw, ts, broadcast, broadcast_error,
+received} (in the wallet's saved record: the tx stores are caches that
+can be cleared). wallet_tx_send(wallet, tx) adds a tx and tries once.
+mempool_update(), on every fetch: removes a tx that is in a block, or
+that a confirmed tx spent a coin of, or older than 7 days; sets
+received; broadcasts the rest again, oldest first. It replaces the old
+rebroadcast loop (which only resent what the server already listed).
+wallet_chain.js: wc_mempool_sh() and the mempool argument of the scans
+and of sh_history_fetch(): the transactions the server did not list are
+added to the address histories as {local: true}, for the addresses they
+pay to and spend from, so the balance and the coins count them;
+wc_mempool_conflict(); wc_tx_get_verbose() describes a tx no server has
+from its raw data.
+tx_create.js: tx_broadcast_try() (one try; rejected: a server refused
+it); tx_broadcast() uses it (mining still calls it, unchanged);
+psbt_finalize() in place of psbt_finalize_broadcast().
+wallet.jsx: useSend() and the PSBT Broadcast send with wallet_tx_send().
+Checked: eslint; a real send online (entry: broadcast, received); a send
+with no server reachable: kept, counted in the balance and the list;
+after reconnect it was broadcast and listed by the server.
+---

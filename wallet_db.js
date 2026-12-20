@@ -13,13 +13,15 @@ import {buf_from_hex, buf_to_hex, HD_SCAN_GAP, g_settings,
   parse_xpub, parse_xkey, xpub_derive_addr, sign_message, verify_message,
 } from './settings.js';
 import {db_init, db_get, db_put, cache_clear, db_clear_all, cache_ver,
-  tx_get, tx_put} from './db_util.js';
+} from './db_util.js';
 import {_el} from './electrum.js';
 import {wc_init, wc_sync_headers, wc_hd_scan, wc_zpub_scan, wc_addr_scan,
   wc_store_tx, wc_get_balance, wc_listunspent, wc_get_tx, wc_get_header,
-  wc_tx_get_verbose, wc_check_reorg} from './wallet_chain.js';
-import {el_estimatefee, tx_broadcast, fee_calc, hd_addr_find, tx_out_find,
-  wallet_bal, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize_broadcast,
+  wc_tx_get_verbose, wc_check_reorg, wc_mempool_sh, wc_mempool_conflict,
+} from './wallet_chain.js';
+import {el_estimatefee, tx_broadcast, tx_broadcast_try, fee_calc,
+  hd_addr_find, tx_out_find,
+  wallet_bal, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize,
   kv_tx_add, kv_tx_send, kv_tx_edit,
   kv_is_dns} from './tx_create.js';
 
@@ -28,7 +30,7 @@ export {buf_from_hex, buf_to_hex, LIF_SERVER_DEF, settings_save, settings_get,
   addr_sh, hd_root, hd_path_def, hd_addr, hd_wallet, hd_xpub, addr_valid,
   parse_xkey,
   _el, el_estimatefee, tx_broadcast, fee_calc, hd_addr_find, tx_out_find,
-  wallet_bal, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize_broadcast,
+  wallet_bal, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize,
   kv_tx_add, kv_tx_send, kv_tx_edit,
   kv_is_dns, db_clear_all, parse_xpub, xpub_derive_addr,
   sign_message, verify_message};
@@ -199,10 +201,68 @@ export async function wallet_db_init(){
     await wallet_cs_load(w);
 }
 
+// The wallet's mempool: ls.mempool, txid -> {raw, ts, broadcast,
+// broadcast_error, received}. The transactions the wallet built, or was
+// handed. They count as unconfirmed ones, and every fetch broadcasts them
+// again: till in a block, or a confirmed tx spent a coin of theirs, or
+// MEMPOOL_MS passed.
+// ts: when it was added. received: a server lists it. broadcast: the last
+// try succeeded (not set: not tried yet). broadcast_error: of the last try.
+const MEMPOOL_MS = 7*24*60*60*1000;
+
+// one try to broadcast a tx of the wallet's mempool: the txid, or {error}
+async function mempool_broadcast(wallet, txid){
+  const entry = wallet.ls.mempool[txid];
+  const ret = await tx_broadcast_try(wallet.netconf, entry.raw, txid);
+  entry.broadcast = !ret.error;
+  delete entry.broadcast_error;
+  if (ret.error)
+    entry.broadcast_error = ret.error;
+  return ret;
+}
+
+// puts a tx in the wallet's mempool and tries to broadcast it: the txid,
+// or {error} of this try
+export async function wallet_tx_send(wallet, tx){
+  const txid = tx.getId();
+  (wallet.ls.mempool ||= {})[txid] = {raw: tx.toHex(), ts: Date.now()};
+  const ret = await mempool_broadcast(wallet, txid);
+  wallets_save();
+  return ret;
+}
+
+// hist: the histories of the wallet's addresses, as fetched now
+async function mempool_update(wallet, hist){
+  const {netconf, ls: {mempool}} = wallet;
+  const before = JSON.stringify(mempool);
+  const conflict = await wc_mempool_conflict(netconf, mempool, hist);
+  for (const [txid, entry] of OE(mempool)){
+    const listed = hist.filter(h=>h.tx_hash==txid && !h.local);
+    if (listed.some(h=>h.height>0) || conflict.includes(txid) ||
+      Date.now()-entry.ts>MEMPOOL_MS)
+    {
+      delete mempool[txid];
+    } else {
+      entry.received = !!listed.length;
+    }
+  }
+  // oldest first: a tx before the one that spends its coins
+  for (const txid of Object.keys(mempool).sort((a, b)=>
+    mempool[a].ts-mempool[b].ts))
+  {
+    const ret = await mempool_broadcast(wallet, txid);
+    if (ret.error && !ret.rejected)
+      break; // no connection: also not for the next ones
+  }
+  if (JSON.stringify(mempool)!=before)
+    wallets_save();
+}
+
 async function _wallet_fetch(wallet, refresh){
   const {netconf, network, ls, c, cs} = wallet;
   const el = _el(netconf);
   await wc_init(netconf);
+  const mempool = ls.mempool && await wc_mempool_sh(netconf, ls.mempool);
   // Get chain height for cache staleness check
   let sub = await el.headers_subscribe();
   let chain_height = sub.error ? 0 : sub.height;
@@ -217,14 +277,14 @@ async function _wallet_fetch(wallet, refresh){
   let addrs, receiveAddress, changeAddrInfo;
   if (ls.type=='watch'){
     let res = await wc_addr_scan(netconf, ls.addresses||[],
-      chain_height, refresh);
+      chain_height, refresh, mempool);
     addrs = res.used;
     ({receiveAddress, changeAddrInfo} = wallet_addr_at(wallet));
   } else if (ls.type=='zpub'){
     let node = parse_xpub(ls.zpub, network);
     const [extRes, chgRes] = await Promise.all([
-      wc_zpub_scan(netconf, node, 0, chain_height, refresh),
-      wc_zpub_scan(netconf, node, 1, chain_height, refresh),
+      wc_zpub_scan(netconf, node, 0, chain_height, refresh, mempool),
+      wc_zpub_scan(netconf, node, 1, chain_height, refresh, mempool),
     ]);
     addrs = [...extRes.used, ...chgRes.used];
     ({receiveAddress, changeAddrInfo} = wallet_addr_at(wallet,
@@ -233,8 +293,8 @@ async function _wallet_fetch(wallet, refresh){
     const root = wallet_root(wallet);
     const ap = ls.derivPath || hd_path_def(netconf);
     const [extRes, chgRes] = await Promise.all([
-      wc_hd_scan(netconf, root, ap, 0, chain_height, refresh),
-      wc_hd_scan(netconf, root, ap, 1, chain_height, refresh),
+      wc_hd_scan(netconf, root, ap, 0, chain_height, refresh, mempool),
+      wc_hd_scan(netconf, root, ap, 1, chain_height, refresh, mempool),
     ]);
     addrs = [...extRes.used, ...chgRes.used];
     ({receiveAddress, changeAddrInfo} = wallet_addr_at(wallet,
@@ -252,23 +312,8 @@ async function _wallet_fetch(wallet, refresh){
   let fork_height = reorg.reorg ? reorg.fork_height : Infinity;
   await Promise.all(all_tx.map(h=>
     wc_store_tx(netconf, h.tx_hash, h.height, h.height>fork_height)));
-  // Rebroadcast our local unconfirmed TXes (only for non-watch wallets)
-  if (!ls.type || ls.type=='hd' || ls.xpriv){
-    let unconf = all_tx.filter(h=>h.height<=0);
-    let now = Date.now();
-    for (let h of unconf){
-      let entry = await tx_get(h.tx_hash);
-      if (!entry?.local || !entry.raw)
-        continue;
-      if (entry.broadcast_ts && now-entry.broadcast_ts>24*60*60*1000)
-        continue;
-      try {
-        await el.tx_broadcast(entry.raw);
-        entry.broadcast_ts = Date.now();
-        await tx_put(h.tx_hash, entry);
-      } catch(e){}
-    }
-  }
+  if (mempool)
+    await mempool_update(wallet, all_tx);
   cs.addrs = c.addrs.map(({address, chain, index, hist})=>(
     {address, chain, index, hist}));
   c.receiveAddress = receiveAddress;

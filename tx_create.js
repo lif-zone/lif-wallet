@@ -24,19 +24,30 @@ function kv_script(key, val, valbin){
   return bitcoin.script.compile(ops);
 }
 
-// returns the txid, or {error}
-export async function tx_broadcast(netconf, tx){
-  let txid;
+// one try to broadcast. Returns the txid, or {error}; rejected: a server
+// refused it (else there was no connection)
+export async function tx_broadcast_try(netconf, raw, txid){
+  let ret;
   try {
-    txid = await _el(netconf).tx_broadcast(tx.toHex());
+    ret = await _el(netconf).tx_broadcast(raw);
   } catch(err){
     // the error of the server is a string
-    return {error: 'the server responded: '+err};
+    return {error: 'the server responded: '+err, rejected: true};
   }
-  if (txid?.error)
-    return {error: 'no connection to the server: '+txid.error};
-  if (txid!=tx.getId())
-    return {error: 'the server responded with another txid: '+txid};
+  if (ret?.error)
+    return {error: 'no connection to the server: '+ret.error};
+  if (ret!=txid){
+    return {error: 'the server responded with another txid: '+ret,
+      rejected: true};
+  }
+  return txid;
+}
+
+// returns the txid, or {error}
+export async function tx_broadcast(netconf, tx){
+  let txid = await tx_broadcast_try(netconf, tx.toHex(), tx.getId());
+  if (txid.error)
+    return txid;
   // Store TX locally as mempool entry
   let raw = tx.toHex();
   await tx_put(txid, {txid, raw, height: 0, verified: false, local: true,
@@ -319,18 +330,15 @@ export function psbt_sign(psbt, wallet){
   return signed;
 }
 
-// returns the txid, or {error}
-export function psbt_finalize_broadcast(psbt_hex, netconf){
-  let network = netconf.network;
-  let tx;
+// returns the tx of a signed PSBT, or {error}
+export function psbt_finalize(psbt_hex, network){
   try {
     let psbt = bitcoin.Psbt.fromHex(psbt_hex, {network});
     psbt.finalizeAllInputs();
-    tx = psbt.extractTransaction();
+    return psbt.extractTransaction();
   } catch(e){ // not a signed PSBT
     return {error: e.message};
   }
-  return tx_broadcast(netconf, tx);
 }
 
 export function kv_tx_add({wallet, key, val, fee, in_calc}){
