@@ -154,7 +154,7 @@ function tx_fund({wallet, p, in_sign=[], fee}){
   if (sum_in>=sum_out)
     ; // no need funding
   else if (!utxos.length)
-    return {err: "no funds"};
+    return {error: "no funds"};
   else if (utxos[0].value>=sum_out-sum_in){
     // single coin funding: find smallest single coin that is still enough
     let coin = utxos[0];
@@ -181,7 +181,7 @@ function tx_fund({wallet, p, in_sign=[], fee}){
     in_sign.push(u.addrInfo);
   }
   if (sum_in<sum_out)
-    return {err: "insufficient funds"};
+    return {error: "insufficient funds"};
   if (sum_in-sum_out>DUST_VAL){
     let chg = sum_in-sum_out; // add output to change
     p.addOutput({address: c.changeAddrInfo.address, value: BigInt(chg)});
@@ -264,7 +264,7 @@ function tx_fund_unsigned({wallet, p, fee}){
     .filter(u=>u.value>DUST_VAL);
   const selected = [];
   if (!utxos.length)
-    return {err: 'no funds'};
+    return {error: 'no funds'};
   if (utxos[0].value>=sum_out){
     let coin = utxos[0];
     for (let u of utxos){
@@ -292,7 +292,7 @@ function tx_fund_unsigned({wallet, p, fee}){
     p.addInput(input);
   }
   if (sum_in<sum_out)
-    return {err: 'insufficient funds'};
+    return {error: 'insufficient funds'};
   if (sum_in-sum_out>DUST_VAL)
     p.addOutput({address: c.changeAddrInfo.address, value: BigInt(sum_in-sum_out)});
   return {psbt: p, tx: tx_mock(wallet, p, p.inputCount), fee,

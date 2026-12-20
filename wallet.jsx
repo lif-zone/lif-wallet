@@ -2389,8 +2389,8 @@ function Send_screen({wallet, nav}){
   const handleCreatePsbt = ()=>{
     let r = tx_send_unsigned({wallet, saddr_to: toAddress, value: amountSat,
       fee});
-    if (r.err)
-      return void modal.alert(r.err);
+    if (r.error)
+      return void modal.alert(r.error);
     let hex = r.psbt.toHex();
     setPsbtHex(hex);
     setPsbtPhase('show');
@@ -3186,14 +3186,14 @@ function useSend(wallet, nav){
   const send = async(build, msg)=>{
     setSending(true);
     try {
-      const {err, tx} = build();
-      if (err)
-        throw Error(err);
+      const {error, tx} = build();
+      if (error)
+        return await modal.alert(error);
       const txid = tx.getId();
-      const {error} = await tx_broadcast(wallet.netconf, tx);
-      if (error){
+      const ret = await tx_broadcast(wallet.netconf, tx);
+      if (ret.error){
         return await modal.alert(<>Failed broadcasting the transaction.
-          <div className="mt8 small muted">Details: {error}</div></>);
+          <div className="mt8 small muted">Details: {ret.error}</div></>);
       }
       await modal.alert(<>{msg}<br/>TXID: {txid}{explorer_tx && <><br/>
         <a href={explorer_tx+txid} target="_blank"

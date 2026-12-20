@@ -444,7 +444,7 @@ export function mine_instant_pool({wallet, reward_share, target}){
         // fee promised to the miner is on the pool
         let tx = tx_send({wallet, saddr_to: addr, value: pay_reward-fee,
           fee: 0});
-        if (tx.err)
+        if (tx.error)
           return _err('failed payout to valid offer! serious bug!');
         pay_n++;
         pay_v += pay_reward;

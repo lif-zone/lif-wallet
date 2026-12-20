@@ -2630,3 +2630,18 @@ Checked: eslint; a tx with fee 1 returns {error: 'the server responded:
 rejected: insufficient priority'}; a cut PSBT returns {error}; one real
 send through the Send screen. The pool paths were not run.
 ---
+USER:
+convert useSend() build err to {error}
+
+CLAUDE:
+The tx builders return {error} instead of {err}: tx_create.js tx_fund()
+and tx_fund_unsigned() ('no funds', 'insufficient funds'). Readers:
+wallet.jsx useSend() shows the error with no throw, the create PSBT
+button reads r.error; mine_pool.js the payout reads tx.error. The mining
+status events ({status} or {err}) are not touched.
+Checked: eslint; a build of more than the balance returns {error:
+'insufficient funds'} signed, with fee 0 and unsigned, and still gives a
+fee without one; one real send and one real Edit Domain Name. The alert
+of useSend() for a failed build was not seen in the browser (the button
+is off without enough balance).
+---
