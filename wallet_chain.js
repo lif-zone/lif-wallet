@@ -546,7 +546,12 @@ export async function wc_tx_get_verbose(netconf, txid){
   if (entry?.verbose)
     return entry.verbose;
   let el = _el(netconf);
-  let verbose = await el.tx_get(txid, true);
+  let verbose;
+  try {
+    verbose = await el.tx_get(txid, true);
+  } catch(err){ // the server does not know this tx
+    verbose = {error: ''+err};
+  }
   if (verbose?.error){
     // a tx no server has (of the wallet's mempool): what its data tells
     if (!entry?.raw)
@@ -612,6 +617,13 @@ export async function wc_mempool_sh(netconf, mempool){
       await tx_put(txid, {txid, raw, height: 0, verified: false});
   }
   return by_sh;
+}
+
+// the coins that the transactions of the wallet's mempool spend
+export function wc_mempool_spent(netconf, mempool){
+  return new Set(Object.values(mempool).flatMap(({raw})=>
+    tx_parse_outputs(raw, netconf.network).inputs.map(inp=>
+    inp.txid+':'+inp.vout)));
 }
 
 // The txids of the wallet's mempool that can not confirm any more: a

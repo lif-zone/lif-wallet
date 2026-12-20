@@ -2777,3 +2777,26 @@ of a refused payout and its error return (added in the last commit) are
 gone. mine_instant(): console.warn() of the pool's broadcast_error.
 Checked: eslint. Mining was not run.
 ---
+USER:
+yes, run the instant mining test. Run ALL the tests
+
+CLAUDE:
+Two bugs of the wallet's mempool found by the tests, fixed:
+1. wallet_chain.js wc_tx_get_verbose(): the server throws for a tx it
+does not know, so with a rejected tx in the wallet's mempool every
+fetch of the wallet failed (stale screens, no retries). It is caught
+and the tx is described from its raw data.
+2. wallet_db.js mempool_utxos_drop() (wallet_chain.js
+wc_mempool_spent()): the coins that the wallet's mempool spends are
+dropped from the coin list when a tx is added and when the cached
+wallet is loaded. Before, a tx built before the next fetch finished
+could spend the coin of the tx just sent: "rejected:
+bad-txns-inputs-spent" (two registrations one after the other).
+Tests run: instant mining + registration (newcomer profile); urls;
+backup box; merged domain screen; real Send, Send coin, Write Key/Value,
+Edit Domain Name, Transfer Name, Register by button and by link; two
+coins; unsigned estimate; build errors; broadcast errors; names of one
+block; half-typed address; forced throw dialog; offline send, its view,
+reconnect; discard of a rejected tx; the 12 screens walker; the flows
+walker; a fresh newcomer on /mine.
+---

@@ -18,7 +18,7 @@ import {_el} from './electrum.js';
 import {wc_init, wc_sync_headers, wc_hd_scan, wc_zpub_scan, wc_addr_scan,
   wc_store_tx, wc_get_balance, wc_listunspent, wc_get_tx, wc_get_header,
   wc_tx_get_verbose, wc_check_reorg, wc_mempool_sh, wc_mempool_conflict,
-} from './wallet_chain.js';
+  wc_mempool_spent} from './wallet_chain.js';
 import {el_estimatefee, tx_broadcast_try, fee_calc,
   hd_addr_find, tx_out_find,
   wallet_bal, tx_send, tx_send_unsigned, psbt_sign, psbt_finalize,
@@ -190,6 +190,8 @@ async function wallet_cs_load(wallet){
         hd_addr(network, root, ap, u.chain, u.index)
     }));
   }
+  if (ls.mempool)
+    mempool_utxos_drop(wallet);
 }
 
 // Preload all wallets from IndexedDB into memory at module startup
@@ -210,6 +212,14 @@ export async function wallet_db_init(){
 // try succeeded (not set: not tried yet). broadcast_error: of the last try.
 const MEMPOOL_MS = 7*24*60*60*1000;
 
+// The coins that the wallet's mempool spends are not coins of the wallet,
+// also before the next fetch: the next tx is not built on them
+function mempool_utxos_drop(wallet){
+  const spent = wc_mempool_spent(wallet.netconf, wallet.ls.mempool);
+  wallet.c.utxos = wallet.c.utxos.filter(u=>
+    !spent.has(u.tx_hash+':'+u.tx_pos));
+}
+
 // one try to broadcast a tx of the wallet's mempool: the txid, or {error}
 async function mempool_broadcast(wallet, txid){
   const entry = wallet.ls.mempool[txid];
@@ -226,6 +236,7 @@ async function mempool_broadcast(wallet, txid){
 export async function wallet_tx_send(wallet, tx){
   const txid = tx.getId();
   (wallet.ls.mempool ||= {})[txid] = {raw: tx.toHex(), ts: Date.now()};
+  mempool_utxos_drop(wallet);
   const ret = await mempool_broadcast(wallet, txid);
   wallets_save();
   return ret;
