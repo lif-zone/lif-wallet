@@ -2622,6 +2622,35 @@ function kv_status_str(kv){
     kv.not_found ? 'available' : 'taken';
 }
 
+// Whether a key is taken: asks the node 500ms after the last change of the
+// key. Returns {status, error}: status is undefined (no key), 'checking',
+// 'available', 'taken' or 'error'.
+function useKvStatus(netconf, key){
+  const [res, setRes] = useState({});
+  useEffect(()=>{
+    let cancelled = false;
+    (async()=>{
+      if (!key)
+        return void setRes({});
+      setRes({status: 'checking'});
+      await esleep(500);
+      if (cancelled)
+        return;
+      let kv;
+      try {
+        kv = await _el(netconf).lif_kv_get(key);
+      } catch(e){
+        kv = {error: e.message||e};
+      }
+      if (cancelled)
+        return;
+      setRes({status: kv_status_str(kv), error: ''+(kv?.error||'no answer')});
+    })();
+    return ()=>{ cancelled = true; };
+  }, [key]);
+  return res;
+}
+
 // a domain name: [a-z0-9-], no '-' at the beginning or the end, no '--'
 const domain_name_valid = name=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
 
@@ -2639,38 +2668,10 @@ function domain_ending(){
 // 'https://' and the ending, and below it whether the name is valid and
 // available. valid: a name that is not invalid and not taken.
 function Domain_name_field({netconf, value: name, onChange, onValid}){
-  const [status, setStatus] = useState(null);
-  const [error, setError] = useState('');
-  useEffect(()=>{
-    let cancelled = false;
-    (async()=>{
-      if (!name){
-        setStatus(null);
-        return;
-      }
-      if (!domain_name_valid(name)){
-        setStatus('invalid');
-        return;
-      }
-      setStatus('checking');
-      await esleep(500);
-      if (cancelled)
-        return;
-      try {
-        const kv = await _el(netconf).lif_kv_get('dns/'+name);
-        if (cancelled)
-          return;
-        setError(''+(kv?.error||'no answer'));
-        setStatus(kv_status_str(kv));
-      } catch(e){
-        if (cancelled)
-          return;
-        setError(''+(e.message||e));
-        setStatus('error');
-      }
-    })();
-    return ()=>{ cancelled = true; };
-  }, [name]);
+  const name_valid = domain_name_valid(name);
+  const kv = useKvStatus(netconf, name_valid ? 'dns/'+name : '');
+  const status = name && !name_valid ? 'invalid' : kv.status;
+  const error = kv.error;
   const valid = !!name && status!='taken' && status!='invalid';
   useEffect(()=>{ onValid(valid); }, [valid]);
   const msg = (color, text)=>
@@ -2723,25 +2724,9 @@ function Kv_add_raw_screen({wallet, nav}){
   const {netconf} = wallet;
   const form = useForm({key: '', val: ''});
   const {key: kv_key, val: kv_val} = form.v;
-  const [nameStatus, setNameStatus] = useState(null);
+  const {status: nameStatus, error: nameError} = useKvStatus(netconf,
+    kv_key.trim());
   const [valError, setValError] = useState(false);
-  useEffect(()=>{
-    (async()=>{
-      const key = kv_key.trim();
-      if (!key){
-        setNameStatus(null);
-        return;
-      }
-      setNameStatus('checking');
-      await esleep(500);
-      try {
-        const kv = await _el(netconf).lif_kv_get(key);
-        setNameStatus(kv_status_str(kv));
-      } catch(e){
-        setNameStatus('error');
-      }
-    })();
-  }, [kv_key]);
   return (
     <Tx_form wallet={wallet} nav={nav} form={form} title="Write Key/Value"
       build={fee=>kv_tx_add({wallet, key: kv_key.trim(), val: kv_val.trim(),
@@ -2755,9 +2740,13 @@ function Kv_add_raw_screen({wallet, nav}){
         {nameStatus=='checking' &&
           <div className="mt4 small muted">Checking…</div>}
         {nameStatus=='available' &&
-          <div className="mt4 small ok">Available</div>}
+          <div className="mt4 small ok">Key is available</div>}
         {nameStatus=='taken' &&
-          <div className="mt4 small err">Already taken</div>}
+          <div className="mt4 small err">Key is taken</div>}
+        {nameStatus=='error' &&
+          <div className="mt4 small err">
+            Cannot check the key: {nameError}
+          </div>}
       </Field>
       <Field label="Value:" value={kv_val}
         onChange={v=>{

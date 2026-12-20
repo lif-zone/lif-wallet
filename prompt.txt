@@ -3149,3 +3149,17 @@ browser". Removed: the second video box of Send_screen (never shown),
 and the modal of Wallet_add_screen and Addr_field (used by the scanner
 only). 93 lines added, 246 removed.
 ---
+USER:
+yes, make the hook and use it in both screens (the "is this key taken"
+check of Get Domain Name and of Get Key/Val)
+
+CLAUDE:
+wallet.jsx: useKvStatus(netconf, key) holds the check once: waits 500ms
+after the last change of the key, asks lif_kv_get(), drops an old answer
+when the key changed meanwhile, and returns {status, error}. Used by
+Domain_name_field and Kv_add_raw_screen.
+Fixes two bugs of Kv_add_raw_screen: a late answer of an older key could
+set the status of the current key, and a failed check showed nothing
+(now "Cannot check the key: reason").
+Texts of Kv_add_raw_screen: "Key is available", "Key is taken".
+---
