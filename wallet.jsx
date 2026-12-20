@@ -2026,7 +2026,8 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
   return (
     <Screen title={wallet.ls.name+' transaction'} wide>
       <div className="mt8">
-        <strong>Date:</strong> {date || <Tx_unconf wallet={wallet} tx={tx} />}
+        <strong>Date:</strong> {date || (tx.height>0 ? 'not known'
+          : <Tx_unconf wallet={wallet} tx={tx} />)}
       </div>
       {!(tx.height>0) &&
         <div className="mt4">
@@ -2045,9 +2046,19 @@ function Tx_info_screen({tx, wallet, walletAddrs, nav}){
           Discard this transaction
         </button>
       }
-      {tx.height>0 &&
+      {tx.height>0 && <>
         <div className="mt4"><strong>Block:</strong> {tx.height}</div>
-      }
+        <div className="mt4">
+          <strong>Verified:</strong> {tx.verified ? 'yes'
+            : <span className="err">no</span>}
+        </div>
+        {tx.verify_error &&
+          <div className="mt4">
+            <strong>Not verified:</strong>{' '}
+            <span className="err">{tx.verify_error}</span>
+          </div>
+        }
+      </>}
       {tx.amount!==undefined &&
         <div className="mt4">
           <strong>Amount:</strong>{' '}

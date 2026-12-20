@@ -2988,3 +2988,21 @@ Tested: signed (88 chars); message edited: no signature; signed again;
 address edited: no signature; Sign with a foreign address: the error,
 no signature.
 ---
+USER:
+(A confirmed transaction whose block headers are refused shows as
+"unconfirmed", with no reason.) In the TX page we should show as much
+as possible. yes, add these three to the transaction page: a Verified
+line, the reason when not, and "Date: not known".
+
+CLAUDE:
+wallet_db.js: _wallet_fetch(): a transaction gets verified, and
+verify_error when not: the error of storing it (its merkle proof), or
+the error of the headers download.
+wallet.jsx: Tx_info_screen, for a transaction in a block: "Verified:
+yes/no", "Not verified: <reason>", and "Date: not known" when its
+block's header is not stored.
+Tested on the BTC test wallet: "Verified: yes"; with a wrong hash for
+checkpoint 591000 on disk (put back after) and the tx of block 590093
+not stored: "Date: not known | Verified: no | Not verified: checkpoint
+hash mismatch at 591000".
+---

@@ -335,7 +335,9 @@ async function _wallet_fetch(wallet, refresh){
   if (hdr_res.error)
     console.error('wc_sync_headers:', hdr_res.error);
   let fork_height = reorg.reorg ? reorg.fork_height : Infinity;
-  await Promise.all(all_tx.map(h=>
+  // by txid: the stored tx, or the {error} of storing it
+  const stored = {};
+  await Promise.all(all_tx.map(async h=>stored[h.tx_hash] = await
     wc_store_tx(netconf, h.tx_hash, h.height, h.height>fork_height)));
   // entries left the wallet's mempool: again, on histories without them
   if (mempool && await mempool_update(wallet, all_tx))
@@ -422,8 +424,12 @@ async function _wallet_fetch(wallet, refresh){
       const totalOut = (vtx.vout||[]).reduce((s, vout)=>
         s+Math.round(vout.value*1e8), 0);
       const fee = totalIn > 0 ? totalIn-totalOut : null;
+      // verified: its merkle proof fits the stored header of its block.
+      // verify_error: why not: of its proof, or of the headers download
+      const {verified, error} = stored[tx.tx_hash];
       return {...tx, timestamp: tx.height>0 ? tsMap[tx.height] : null,
-        amount: received-spent, fee, _vtx: {...vtx, vin: enrichedVin}};
+        amount: received-spent, fee, _vtx: {...vtx, vin: enrichedVin},
+        verified, verify_error: !verified && (error || hdr_res.error)};
     });
     if (netconf.lif_kv){
       const keyMap = new Map();
