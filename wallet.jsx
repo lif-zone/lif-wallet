@@ -58,9 +58,12 @@ function Modal_provider({children}){
     setModal({msg, resolve: ()=>wait.return()});
     await wait;
   }, []);
+  // an unexpected throw (a bug) of a critical action: shown
+  const error = err=>alert(<>Unexpected error.
+    <div className="mt8 small muted">Details: {err.message}</div></>);
   const close = ()=>{ modal?.resolve(); setModal(null); };
   return (
-    <Modal_context.Provider value={{alert}}>
+    <Modal_context.Provider value={{alert, error}}>
       {children}
       {modal && (
         <div onClick={close}
@@ -2459,6 +2462,8 @@ function Send_screen({wallet, nav}){
         return await modal.alert('Broadcast failed: '+txid.error);
       await modal.alert('Transaction broadcast!\nTXID: '+txid);
       nav.go('wallet_info');
+    } catch(err){
+      await modal.error(err);
     } finally {
       setBroadcasting(false);
     }
@@ -3200,7 +3205,7 @@ function useSend(wallet, nav){
           rel="noopener noreferrer">View in block explorer</a></>}</>);
       nav.go('wallet_info');
     } catch(err){
-      await modal.alert(err.message);
+      await modal.error(err);
     } finally {
       setSending(false);
     }

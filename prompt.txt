@@ -2645,3 +2645,26 @@ fee without one; one real send and one real Edit Domain Name. The alert
 of useSend() for a failed build was not seen in the browser (the button
 is off without enough balance).
 ---
+USER:
+remove the catch in useSend()
+
+CLAUDE:
+wallet.jsx useSend(): the catch that showed any thrown error as a
+message is removed (try/finally stays, for the sending state). Failed
+builds and broadcasts are returned as {error} and shown; a throw is now
+a bug and is not caught.
+Checked: eslint; one real send through the Send screen.
+---
+USER:
+So lets just have a try/catch on the Send button's code, since they are
+critical - if there is some un-expected throw in them - show it in a
+dialog. Pressing X or pressing outside of it closes it.
+
+CLAUDE:
+wallet.jsx: modal.error(err) shows "Unexpected error." with the message
+as details, in the wallet's own dialog (X, a press outside, or OK close
+it). useSend() and the PSBT Broadcast catch a throw and show it there.
+Checked: eslint; a throw forced inside the build of a real Send screen
+shows the dialog, a press outside closes it and the Send button is on
+again; one real send.
+---
