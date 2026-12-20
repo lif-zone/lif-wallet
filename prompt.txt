@@ -3135,3 +3135,17 @@ the sign handler in Sign_psbt_screen, and the two "return (a whole
 screen)" of Sign_psbt_screen and Send_screen.
 (tx_create.js: the user's own change.)
 ---
+USER:
+yes, make the hook and the video component (the QR scanner, written four
+times in wallet.jsx)
+
+CLAUDE:
+wallet.jsx: useQrScan(on_code) holds the camera code once: start(), the
+frame reading, and the video box with its Cancel button (returned as
+scan.video). Used by Wallet_add_screen, Sign_psbt_screen, Addr_field and
+Send_screen; each keeps only what it does with the scanned text.
+One alert text for all four: "QR scanning not supported in this
+browser". Removed: the second video box of Send_screen (never shown),
+and the modal of Wallet_add_screen and Addr_field (used by the scanner
+only). 93 lines added, 246 removed.
+---

@@ -599,49 +599,25 @@ function Wallet_card({wallet, onClick, onMine, onMinePool}){
 }
 
 // Add Wallet Screen
-function Wallet_add_screen({nav}){
-  const wallets = useWallets();
-  // the new wallet takes the place of this screen on the path
-  const onAdd = w_ls=>{
-    wallet_add(w_ls);
-    nav.replace('wallet_info', {wallet_id: w_ls.id});
-  };
-  const [networkKey, setNetworkKey] = useState('lif');
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const netconfs = settings.netconf;
-  const [derivPath, setDerivPath] = useState(
-    ()=>hd_path_def(netconfs['lif']));
-  const [mnemonicInput, setMnemonicInput] = useState(bip39.generateMnemonic());
-  const [xprivKey, setXprivKey] = useState('');
+// QR scan with the camera: on_code(text) gets the first code found
+function useQrScan(on_code){
+  const modal = useModal();
   const [scanning, setScanning] = useState(false);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const defaultName = (()=>{
-    let max = 0;
-    for (const w of OV(wallets)){
-      const m = w.ls.name && w.ls.name.match(/^Wallet #(\d+)$/);
-      if (m)
-        max = Math.max(max, parseInt(m[1], 10));
-    }
-    return 'Wallet #'+(max+1);
-  })();
-  const [name, setName] = useState(defaultName);
-  const [usePassphrase, setUsePassphrase] = useState(false);
-  const [passphrase, setPassphrase] = useState('');
-  const [error, setError] = useState('');
-  const modal = useModal();
-  const stopScan = ()=>{
+  const stop = ()=>{
     streamRef.current?.getTracks().forEach(t=>t.stop());
     streamRef.current = null;
     setScanning(false);
   };
-  const startScan = async()=>{
-    if (!window.BarcodeDetector)
-      return await modal.alert('QR scanning not supported in this browser');
+  const start = async()=>{
+    if (!window.BarcodeDetector){
+      return void await modal.alert(
+        'QR scanning not supported in this browser');
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(
+      streamRef.current = await navigator.mediaDevices.getUserMedia(
         {video: {facingMode: 'environment'}});
-      streamRef.current = stream;
       setScanning(true);
     } catch(e){
       await modal.alert('Camera not available: '+e.message);
@@ -657,44 +633,8 @@ function Wallet_add_screen({nav}){
       try {
         const codes = await detector.detect(videoRef.current);
         if (codes.length){
-          let val = codes[0].rawValue.trim();
-          let words = val.split(/\s+/);
-          if ((words.length==12||words.length==24)
-            && bip39.validateMnemonic(val.toLowerCase()))
-          {
-            setMnemonicInput(val.toLowerCase());
-            setXprivKey('');
-            stopScan();
-            return;
-          }
-          let xk = parse_xkey(val);
-          if (xk){
-            let nk = xk.net;
-            setNetworkKey(nk);
-            setDerivPath(hd_path_def(netconfs[nk]));
-            if (xk.is_priv){
-              setXprivKey(val);
-              setMnemonicInput('');
-            } else {
-              setMnemonicInput(val);
-              setXprivKey('');
-            }
-            stopScan();
-            return;
-          }
-          for (let [nk, nc] of OE(netconfs)){
-            if (addr_valid(nc.network, val)){
-              setNetworkKey(nk);
-              setDerivPath(hd_path_def(nc));
-              setMnemonicInput(val);
-              setXprivKey('');
-              stopScan();
-              return;
-            }
-          }
-          setError('QR code not recognized');
-          stopScan();
-          return;
+          stop();
+          return void on_code(codes[0].rawValue.trim());
         }
       } catch(e){}
       rafId = requestAnimationFrame(scan);
@@ -702,6 +642,76 @@ function Wallet_add_screen({nav}){
     videoRef.current.onplay = ()=>{ rafId = requestAnimationFrame(scan); };
     return ()=>{ cancelAnimationFrame(rafId); };
   }, [scanning]);
+  const video = scanning && (
+    <div className="overlay">
+      <video ref={videoRef} autoPlay playsInline className="scan_video" />
+      <button onClick={stop} className="btn_overlay">Cancel</button>
+    </div>
+  );
+  return {start, video};
+}
+
+function Wallet_add_screen({nav}){
+  const wallets = useWallets();
+  // the new wallet takes the place of this screen on the path
+  const onAdd = w_ls=>{
+    wallet_add(w_ls);
+    nav.replace('wallet_info', {wallet_id: w_ls.id});
+  };
+  const [networkKey, setNetworkKey] = useState('lif');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const netconfs = settings.netconf;
+  const [derivPath, setDerivPath] = useState(
+    ()=>hd_path_def(netconfs['lif']));
+  const [mnemonicInput, setMnemonicInput] = useState(bip39.generateMnemonic());
+  const [xprivKey, setXprivKey] = useState('');
+  const defaultName = (()=>{
+    let max = 0;
+    for (const w of OV(wallets)){
+      const m = w.ls.name && w.ls.name.match(/^Wallet #(\d+)$/);
+      if (m)
+        max = Math.max(max, parseInt(m[1], 10));
+    }
+    return 'Wallet #'+(max+1);
+  })();
+  const [name, setName] = useState(defaultName);
+  const [usePassphrase, setUsePassphrase] = useState(false);
+  const [passphrase, setPassphrase] = useState('');
+  const [error, setError] = useState('');
+  const scan = useQrScan(val=>{
+    let words = val.split(/\s+/);
+    if ((words.length==12||words.length==24)
+      && bip39.validateMnemonic(val.toLowerCase()))
+    {
+      setMnemonicInput(val.toLowerCase());
+      setXprivKey('');
+      return;
+    }
+    let xk = parse_xkey(val);
+    if (xk){
+      let nk = xk.net;
+      setNetworkKey(nk);
+      setDerivPath(hd_path_def(netconfs[nk]));
+      if (xk.is_priv){
+        setXprivKey(val);
+        setMnemonicInput('');
+      } else {
+        setMnemonicInput(val);
+        setXprivKey('');
+      }
+      return;
+    }
+    for (let [nk, nc] of OE(netconfs)){
+      if (addr_valid(nc.network, val)){
+        setNetworkKey(nk);
+        setDerivPath(hd_path_def(nc));
+        setMnemonicInput(val);
+        setXprivKey('');
+        return;
+      }
+    }
+    setError('QR code not recognized');
+  });
   const netconf = netconfs[networkKey];
   const bech = netconf.network.bech32 || 'bc';
   const is_lif = networkKey=='lif' || networkKey=='liftest';
@@ -758,7 +768,7 @@ function Wallet_add_screen({nav}){
   return (
     <Screen title="Add Wallet">
       <div className="row">
-        <button onClick={startScan}
+        <button onClick={scan.start}
           className="row center">
           <img src={import.meta.resolve('./qrcode.svg')}
             className="icon16" />
@@ -836,16 +846,7 @@ function Wallet_add_screen({nav}){
           </button>
         </div>
       )}
-      {scanning && (
-        <div className="overlay">
-          <video ref={videoRef} autoPlay playsInline
-            className="scan_video" />
-          <button onClick={stopScan}
-            className="btn_overlay">
-            Cancel
-          </button>
-        </div>
-      )}
+      {scan.video}
       {error && <p className="mt8 err">{error}</p>}
       <div className="row mt16">
         <button className="btn_main" onClick={handleAdd}>Add Wallet</button>
@@ -1410,49 +1411,10 @@ function Sign_psbt_screen({wallet}){
   const {netconf, network} = wallet;
   const [phase, setPhase] = useState('scan');
   const [signedHex, setSignedHex] = useState('');
-  const [scanning, setScanning] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pasteInput, setPasteInput] = useState('');
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
+  const scan = useQrScan(setPasteInput);
   const qrCanvasRef = useRef(null);
-  const stopScan = ()=>{
-    streamRef.current?.getTracks().forEach(t=>t.stop());
-    streamRef.current = null;
-    setScanning(false);
-  };
-  const startScan = async()=>{
-    if (!window.BarcodeDetector)
-      return void await modal.alert('QR scanning not supported');
-    try {
-      let stream = await navigator.mediaDevices.getUserMedia(
-        {video: {facingMode: 'environment'}});
-      streamRef.current = stream;
-      setScanning(true);
-    } catch(e){
-      await modal.alert('Camera not available: '+e.message);
-    }
-  };
-  useEffect(()=>{
-    if (!scanning || !videoRef.current)
-      return;
-    videoRef.current.srcObject = streamRef.current;
-    let detector = new window.BarcodeDetector({formats: ['qr_code']});
-    let rafId;
-    let scan = async()=>{
-      try {
-        let codes = await detector.detect(videoRef.current);
-        if (codes.length){
-          setPasteInput(codes[0].rawValue.trim());
-          stopScan();
-          return;
-        }
-      } catch(e){}
-      rafId = requestAnimationFrame(scan);
-    };
-    videoRef.current.onplay = ()=>{ rafId = requestAnimationFrame(scan); };
-    return ()=>{ cancelAnimationFrame(rafId); };
-  }, [scanning]);
   useEffect(()=>{
     if (phase!='show' || !qrCanvasRef.current || !signedHex)
       return;
@@ -1511,7 +1473,7 @@ function Sign_psbt_screen({wallet}){
       </p>
       <div className="flex center between">
         <label>Unsigned PSBT:</label>
-        <button onClick={startScan} title="Scan QR code"
+        <button onClick={scan.start} title="Scan QR code"
           className="btn_icon">
           <img src={import.meta.resolve('./qrcode.svg')}
             className="icon20" />
@@ -1528,16 +1490,7 @@ function Sign_psbt_screen({wallet}){
           Sign
         </button>
       </div>
-      {scanning && (
-        <div className="overlay">
-          <video ref={videoRef} autoPlay playsInline
-            className="scan_video" />
-          <button onClick={stopScan}
-            className="btn_overlay">
-            Cancel
-          </button>
-        </div>
-      )}
+      {scan.video}
     </Screen>
   );
 }
@@ -2330,49 +2283,10 @@ function Fee_field({value, onChange, netconf}){
 function Addr_field({value, onChange, netconf, onValid,
   placeholder='Recipient address'})
 {
-  const modal = useModal();
   const valid = addr_valid(netconf.network, value);
   const err = value && !valid ? 'Invalid address' : '';
-  const [scanning, setScanning] = useState(false);
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
+  const scan = useQrScan(onChange);
   useEffect(()=>{ onValid?.(valid); }, [valid]);
-  const stopScan = ()=>{
-    streamRef.current?.getTracks().forEach(t=>t.stop());
-    streamRef.current = null;
-    setScanning(false);
-  };
-  const startScan = async()=>{
-    if (!window.BarcodeDetector)
-      return await modal.alert('QR scanning not supported in this browser');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia(
-        {video: {facingMode: 'environment'}});
-      streamRef.current = stream;
-      setScanning(true);
-    } catch(e){
-      await modal.alert('Camera not available: '+e.message);
-    }
-  };
-  useEffect(()=>{
-    if (!scanning || !videoRef.current) return;
-    videoRef.current.srcObject = streamRef.current;
-    const detector = new window.BarcodeDetector({formats: ['qr_code']});
-    let rafId;
-    const scan = async()=>{
-      try {
-        const codes = await detector.detect(videoRef.current);
-        if (codes.length){
-          onChange(codes[0].rawValue.trim());
-          stopScan();
-          return;
-        }
-      } catch(e){ /* ignore */ }
-      rafId = requestAnimationFrame(scan);
-    };
-    videoRef.current.onplay = ()=>{ rafId = requestAnimationFrame(scan); };
-    return ()=>{ cancelAnimationFrame(rafId); };
-  }, [scanning]);
   return (
     <div>
       <div className="row mt8">
@@ -2382,22 +2296,13 @@ function Addr_field({value, onChange, netconf, onValid,
           onChange={e=>onChange(e.target.value.trim())}
           className="flex1" style={{...(err && {borderColor: 'var(--err)'})}}
         />
-        <button onClick={startScan} title="Scan QR code"
+        <button onClick={scan.start} title="Scan QR code"
           className="btn_icon noshrink">
           <img src={import.meta.resolve('./qrcode.svg')} className="icon20" />
         </button>
       </div>
       {err && <div className="mt4 small err">{err}</div>}
-      {scanning && (
-        <div className="overlay">
-          <video ref={videoRef} autoPlay playsInline
-            className="scan_video" />
-          <button onClick={stopScan}
-            className="btn_overlay">
-            Cancel
-          </button>
-        </div>
-      )}
+      {scan.video}
     </div>
   );
 }
@@ -2474,9 +2379,7 @@ function Send_screen({wallet, nav}){
   const [copied, setCopied] = useState(false);
   const [pasteInput, setPasteInput] = useState('');
   const qrCanvasRef = useRef(null);
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
-  const [scanning, setScanning] = useState(false);
+  const scan = useQrScan(setPasteInput);
   const bal = wallet_bal(wallet);
   const isValid = form.valid && amountSat+fee<=bal;
   useEffect(()=>{
@@ -2513,43 +2416,6 @@ function Send_screen({wallet, nav}){
         {width: 300, margin: 2, errorCorrectionLevel: 'L'});
     })();
   }, [psbtPhase, psbtHex]);
-  const stopScan = ()=>{
-    streamRef.current?.getTracks().forEach(t=>t.stop());
-    streamRef.current = null;
-    setScanning(false);
-  };
-  const startScanSigned = async()=>{
-    if (!window.BarcodeDetector)
-      return void await modal.alert('QR scanning not supported');
-    try {
-      let stream = await navigator.mediaDevices.getUserMedia(
-        {video: {facingMode: 'environment'}});
-      streamRef.current = stream;
-      setScanning(true);
-    } catch(e){
-      await modal.alert('Camera not available: '+e.message);
-    }
-  };
-  useEffect(()=>{
-    if (!scanning || !videoRef.current)
-      return;
-    videoRef.current.srcObject = streamRef.current;
-    let detector = new window.BarcodeDetector({formats: ['qr_code']});
-    let rafId;
-    let scan = async()=>{
-      try {
-        let codes = await detector.detect(videoRef.current);
-        if (codes.length){
-          setPasteInput(codes[0].rawValue.trim());
-          stopScan();
-          return;
-        }
-      } catch(e){}
-      rafId = requestAnimationFrame(scan);
-    };
-    videoRef.current.onplay = ()=>{ rafId = requestAnimationFrame(scan); };
-    return ()=>{ cancelAnimationFrame(rafId); };
-  }, [scanning]);
   const symbol = netconf.symbol;
   const handleCopyPsbt = async()=>{
     navigator.clipboard.writeText(psbtHex);
@@ -2585,7 +2451,7 @@ function Send_screen({wallet, nav}){
         <div className="mt16">
           <div className="flex center between">
             <label>Signed PSBT:</label>
-            <button onClick={startScanSigned} title="Scan QR code"
+            <button onClick={scan.start} title="Scan QR code"
               className="btn_icon">
               <img src={import.meta.resolve('./qrcode.svg')}
                 className="icon20" />
@@ -2603,16 +2469,7 @@ function Send_screen({wallet, nav}){
             <button onClick={()=>setPsbtPhase(null)}>Back</button>
           </div>
         </div>
-        {scanning && (
-          <div className="overlay">
-            <video ref={videoRef} autoPlay playsInline
-              className="scan_video" />
-            <button onClick={stopScan}
-              className="btn_overlay">
-              Cancel
-            </button>
-          </div>
-        )}
+        {scan.video}
       </Screen>
     );
   }
@@ -2636,16 +2493,6 @@ function Send_screen({wallet, nav}){
           disabled={!isValid}
           text="Send" busy="Sending…" />
       }
-      {scanning && (
-        <div className="overlay">
-          <video ref={videoRef} autoPlay playsInline
-            className="scan_video" />
-          <button onClick={stopScan}
-            className="btn_overlay">
-            Cancel
-          </button>
-        </div>
-      )}
     </Screen>
   );
 }
