@@ -257,7 +257,7 @@ export function mine_instant({netconf, saddr, target}){
       +(reward-fee)+' promised (fee ', cheat: 1};
   }
   let txid = yield tx_broadcast(netconf, _tx);
-  if (!txid)
+  if (txid.error)
     return _err_cheat('pool cheat: TX reward not accepted by mempool');
   rg.success++;
   console.log('success! new TX '+txid);
@@ -451,7 +451,7 @@ export function mine_instant_pool({wallet, reward_share, target}){
         _this.emit('pay', tx);
         do_update();
         ret = yield tx_broadcast(netconf, tx.tx);
-        if (!ret)
+        if (ret.error)
           return _err('failed broadcast TX of payout to valid offer!');
         yield wallet_fetch(wallet, true);
         return {result: {tx: tx.tx.toHex(), txid: tx.tx.getId(),

@@ -2455,10 +2455,10 @@ function Send_screen({wallet, nav}){
     setBroadcasting(true);
     try {
       let txid = await psbt_finalize_broadcast(hex, netconf);
+      if (txid.error)
+        return await modal.alert('Broadcast failed: '+txid.error);
       await modal.alert('Transaction broadcast!\nTXID: '+txid);
       nav.go('wallet_info');
-    } catch(e){
-      await modal.alert('Broadcast failed: '+e.message);
     } finally {
       setBroadcasting(false);
     }
@@ -3190,11 +3190,10 @@ function useSend(wallet, nav){
       if (err)
         throw Error(err);
       const txid = tx.getId();
-      try {
-        await tx_broadcast(wallet.netconf, tx);
-      } catch(err){
+      const {error} = await tx_broadcast(wallet.netconf, tx);
+      if (error){
         return await modal.alert(<>Failed broadcasting the transaction.
-          <div className="mt8 small muted">Details: {err.message}</div></>);
+          <div className="mt8 small muted">Details: {error}</div></>);
       }
       await modal.alert(<>{msg}<br/>TXID: {txid}{explorer_tx && <><br/>
         <a href={explorer_tx+txid} target="_blank"

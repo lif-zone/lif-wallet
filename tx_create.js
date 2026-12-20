@@ -24,18 +24,19 @@ function kv_script(key, val, valbin){
   return bitcoin.script.compile(ops);
 }
 
+// returns the txid, or {error}
 export async function tx_broadcast(netconf, tx){
   let txid;
   try {
     txid = await _el(netconf).tx_broadcast(tx.toHex());
   } catch(err){
     // the error of the server is a string
-    throw Error('the server responded: '+err);
+    return {error: 'the server responded: '+err};
   }
   if (txid?.error)
-    throw Error('no connection to the server: '+txid.error);
+    return {error: 'no connection to the server: '+txid.error};
   if (txid!=tx.getId())
-    throw Error('the server responded with another txid: '+txid);
+    return {error: 'the server responded with another txid: '+txid};
   // Store TX locally as mempool entry
   let raw = tx.toHex();
   await tx_put(txid, {txid, raw, height: 0, verified: false, local: true,
@@ -318,11 +319,17 @@ export function psbt_sign(psbt, wallet){
   return signed;
 }
 
+// returns the txid, or {error}
 export function psbt_finalize_broadcast(psbt_hex, netconf){
   let network = netconf.network;
-  let psbt = bitcoin.Psbt.fromHex(psbt_hex, {network});
-  psbt.finalizeAllInputs();
-  let tx = psbt.extractTransaction();
+  let tx;
+  try {
+    let psbt = bitcoin.Psbt.fromHex(psbt_hex, {network});
+    psbt.finalizeAllInputs();
+    tx = psbt.extractTransaction();
+  } catch(e){ // not a signed PSBT
+    return {error: e.message};
+  }
   return tx_broadcast(netconf, tx);
 }
 

@@ -2615,3 +2615,18 @@ estimate has 1 input for a small send and 2 for a two-coin one, with
 the fee of the signed estimate (one vbyte apart); too large an amount
 still gets the mock fee. Not run in the browser with a watch-only wallet.
 ---
+USER:
+I dont like the throw of tx_broadcast. I prefer functions return
+{error: ...}. yes, change tx_broadcast() to return {error: ...}
+
+CLAUDE:
+tx_create.js: tx_broadcast() returns the txid, or {error} (no
+connection, rejected by the server, another txid) instead of throwing.
+psbt_finalize_broadcast() the same, also for a PSBT that is not signed.
+Callers test .error: wallet.jsx useSend() and the PSBT Broadcast,
+mine_pool.js the pool reward and the payout (their old !txid tests were
+dead since the throw).
+Checked: eslint; a tx with fee 1 returns {error: 'the server responded:
+rejected: insufficient priority'}; a cut PSBT returns {error}; one real
+send through the Send screen. The pool paths were not run.
+---
