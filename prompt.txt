@@ -2963,3 +2963,16 @@ Send all funds, click in and out: Send stays on, and LIF shows the
 exact balance less the fee; pencil opened and left: the fee stays
 $0.00011; a typed fee of $0.0003 is taken.
 ---
+USER:
+yes - #4
+(the wallet's mempool: the balance is wrong for one refresh after an
+entry leaves by the 7 days or by a conflict)
+
+CLAUDE:
+wallet_db.js: mempool_update() returns true when entries left, before
+it broadcasts; _wallet_fetch() then runs again, so the histories, the
+balance and the coins are without them (the histories come from the
+cache; the broadcast of the rest is in that second run).
+Tested: conflict exit on the test wallet: right after the refresh that
+removes the entry, the balance and the 22 coins are the right ones.
+---

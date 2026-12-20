@@ -249,10 +249,12 @@ export function wallet_mempool_del(wallet, txid){
   wallets_save();
 }
 
-// hist: the histories of the wallet's addresses, as fetched now
+// hist: the histories of the wallet's addresses, as fetched now.
+// Returns true when entries left: hist still has them
 async function mempool_update(wallet, hist){
   const {netconf, ls: {mempool}} = wallet;
   const before = JSON.stringify(mempool);
+  let left;
   const conflict = await wc_mempool_conflict(netconf, mempool, hist);
   for (const [txid, entry] of OE(mempool)){
     const listed = hist.filter(h=>h.tx_hash==txid && !h.local);
@@ -260,9 +262,14 @@ async function mempool_update(wallet, hist){
       Date.now()-entry.ts>MEMPOOL_MS)
     {
       delete mempool[txid];
+      left = true;
     } else {
       entry.received = !!listed.length;
     }
+  }
+  if (left){
+    wallets_save();
+    return true;
   }
   // oldest first: a tx before the one that spends its coins
   for (const txid of Object.keys(mempool).sort((a, b)=>
@@ -330,8 +337,9 @@ async function _wallet_fetch(wallet, refresh){
   let fork_height = reorg.reorg ? reorg.fork_height : Infinity;
   await Promise.all(all_tx.map(h=>
     wc_store_tx(netconf, h.tx_hash, h.height, h.height>fork_height)));
-  if (mempool)
-    await mempool_update(wallet, all_tx);
+  // entries left the wallet's mempool: again, on histories without them
+  if (mempool && await mempool_update(wallet, all_tx))
+    return await _wallet_fetch(wallet);
   cs.addrs = c.addrs.map(({address, chain, index, hist})=>(
     {address, chain, index, hist}));
   c.receiveAddress = receiveAddress;
