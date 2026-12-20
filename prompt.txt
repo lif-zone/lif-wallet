@@ -2810,3 +2810,17 @@ urls are not read any more; only /get_domain?domain=NAME&webapp=SRC and
 Checked: eslint; the url checks: the new urls as before, the two old
 ones open the home screen.
 ---
+USER:
+I like the new style, except the colors: the orange background and the
+orange buttons make it look all "heavy". Change to a white
+very-very-light-blue-gray background, and the buttons light-blue +
+dark-blue (instead of light-orange + dark-orange). orange -> blue
+
+CLAUDE:
+style.css: the palette (the :root variables) from orange to blue: main
+#2f7bf0, main_dark #1552b8, main_soft #e3eefd; the background #f7f9fb;
+the text, muted, border, code and off colors from warm to cool gray;
+the three shadows and the modal backdrop to match. The yellow (--sun),
+and ok/err/warn are as before (unconfirmed stays orange).
+Checked: screenshots of home, wallet and Send.
+---
