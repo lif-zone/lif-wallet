@@ -2856,3 +2856,21 @@ the last checkpoint it starts at the last checkpoint, as before.
 Tested: BTC test wallet, headers 590000-595000 removed: 590093-595000
 downloaded again (4908 headers, 3 requests), the wallet loads.
 ---
+USER:
+yes, fix the checkpoint bug
+(Full SPV never compared the downloaded headers to the checkpoints,
+stored headers before their range was checked, and never checked a new
+header against the stored header after it.)
+
+CLAUDE:
+wallet_chain.js: wc_sync_headers(): a missing range is checked as a
+whole and only then stored. A header at a checkpoint's height must have
+the checkpoint's hash. The header stored after the range must link to
+the range's last header. In Full SPV a range must be linked: to a
+checkpoint in it, or to a stored header before or after it; else the
+error 'headers N not linked to a checkpoint'. The links inside a range
+are checked in memory (no database read per header).
+Tested on the BTC test wallet, headers 590093-595000 removed: downloaded
+and stored again; with a wrong hash for checkpoint 595000 on disk (put
+back after): 'checkpoint hash mismatch at 595000', nothing stored.
+---

@@ -398,14 +398,20 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
   }
   if (!missing.length)
     return {height: chain_height, count: 0};
-  // Fetch missing ranges in batches
+  // Fetch missing ranges in batches. A range is checked as a whole, and
+  // only then stored: its hash links must reach a checkpoint in it, or a
+  // stored header next to it (stored the same way)
   let pow = netconf.pow;
+  let cps = new Map(CHECKPOINTS[net]||[]);
   let latest_cp = checkpoint_latest(netconf);
   let max_ts = Math.floor(Date.now()/1000) + 24*60*60;
   let total = 0;
   for (let [from, to] of missing){
-    let start = from;
-    while (start<=to){
+    let hdrs = [];
+    let prev = await hdr_get(net, from-1);
+    let prev_hash = prev && hdr_hash(prev.raw, pow);
+    let linked = !!prev;
+    for (let start = from; start<=to; ){
       let want = Math.min(BATCH_SIZE, to-start+1);
       let res = await el.block_headers(start, want);
       if (res.error)
@@ -423,26 +429,32 @@ export async function wc_sync_headers(netconf, tx_heights, chain_height){
         // Reject future timestamps beyond last checkpoint
         if (h>latest_cp.height && hdr.time>max_ts)
           return {error: 'header timestamp too far in future at '+h};
-        // Validate prevHash against previous header if we have it
-        let prev = await hdr_get(net, h-1);
-        if (prev){
-          let prev_hash = hdr_hash(prev.raw, pow);
-          if (hdr.prevHash!=prev_hash)
-            return {error: 'prevHash mismatch at height '+h};
-        }
+        if (prev_hash && hdr.prevHash!=prev_hash)
+          return {error: 'prevHash mismatch at height '+h};
+        let cp_hash = cps.get(h);
+        if (cp_hash && hdr.hash!=cp_hash)
+          return {error: 'checkpoint hash mismatch at '+h};
+        linked ||= !!cp_hash;
         // Validate bits against difficulty chain
         let period_start = Math.floor(h / RETARGET_INTERVAL)
           * RETARGET_INTERVAL;
-        let expected_hdr = await hdr_get(net, period_start);
-        if (expected_hdr){
-          if (hdr.bits!=expected_hdr.bits)
-            return {error: 'bits mismatch at height '+h};
-        }
-        await hdr_put(net, h, hdr);
-        total++;
+        let expected_hdr = period_start<from
+          ? await hdr_get(net, period_start) : hdrs[period_start-from];
+        if (expected_hdr && hdr.bits!=expected_hdr.bits)
+          return {error: 'bits mismatch at height '+h};
+        hdrs.push(hdr);
+        prev_hash = hdr.hash;
       }
       start += count;
     }
+    let next = await hdr_get(net, from+hdrs.length);
+    if (next && hdrs.length && next.prevHash!=prev_hash)
+      return {error: 'prevHash mismatch at height '+next.height};
+    if (full_spv && hdrs.length && !linked && !next)
+      return {error: 'headers '+from+' not linked to a checkpoint'};
+    for (let hdr of hdrs)
+      await hdr_put(net, hdr.height, hdr);
+    total += hdrs.length;
   }
   if (total)
     console.log('wc_sync_headers: synced '+total+' headers for '+net);
