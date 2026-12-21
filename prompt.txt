@@ -3190,3 +3190,19 @@ src.val and asks before Register; Tx_form: confirm prop; the modal:
 confirm(msg, ok_text) with Cancel; useCheck(key, check) is the delayed
 check, now under useKvStatus() too; webapp_valid() removed.
 ---
+USER:
+for git - there is no separation between repository not_exist vs
+package.json not exist. We will check the following files: /README.md
+/index.html /index.js /package.json. We will not make modifications to
+the kernel. (and: the entry file is fetched; a note for http://; the box
+grows when pressing enter:) yes, make the three changes
+
+CLAUDE:
+domain_src.js: a git source without package.json: "No package.json in
+repository ..." when README.md, index.html or index.js is found in it
+(repo_files), else "repository ... not found". The entry file is asked
+from the kernel (HEAD): "... not found" when missing. An http:// source
+gets the note "We suggest https:// instead of http://".
+wallet.jsx: Webapp_src_field: the box is as tall as its text (a new line
+is kept only in JSON mode); the note is shown.
+---

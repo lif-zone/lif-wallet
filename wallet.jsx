@@ -2736,7 +2736,7 @@ function Webapp_src_field({value, onChange, onValid, host}){
     <Field label="Website source code (npm, github, gitlab):" value={value}
       onChange={v=>onChange(v[0]=='{' ? v : v.trim())}
       onFocus={()=>setFocus(true)} onBlur={()=>setFocus(false)}
-      rows={src.json ? 5 : 1} spellCheck={false}
+      rows={value.split('\n').length} spellCheck={false}
       placeholder="git://github.com/lif-zone/lif-basic or npm:lif-basic" mono>
       {msg('err', src.error)}
       {msg('err', src.warn)}
@@ -2746,6 +2746,7 @@ function Webapp_src_field({value, onChange, onValid, host}){
         </div>
       ))}
       {msg('muted', src.info)}
+      {msg('warn', src.note)}
       {msg('muted', check.checking && 'Checking…')}
       {msg('ok', check.ok)}
       {msg('err', check.warn && <>{check.warn}{check.link && <> (<a

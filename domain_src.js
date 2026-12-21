@@ -18,6 +18,8 @@ export const src_kinds = [
   {prefix: 'https://', redirect: true, example: 'https://my-website.com'},
   {prefix: 'http://', redirect: true, hidden: true},
 ];
+// a repository exists when one of these files is found in it
+const repo_files = ['README.md', 'index.html', 'index.js'];
 // the file types the kernel runs as an app
 const app_exts = ['html', 'js', 'jsx', 'ts', 'tsx'];
 
@@ -71,6 +73,7 @@ function src_parse_json(text, host){
 // val: the value to store. Missing: the text cannot be registered
 // error: why it cannot be registered
 // info: what the domain will do
+// note: a suggestion
 // warn: registered only after a question
 // check: the source to look up with src_check()
 export function src_parse(text, host){
@@ -86,9 +89,26 @@ export function src_parse(text, host){
   let {error, check} = webapp_parse(text);
   if (error)
     return {error};
-  if (kind?.redirect)
-    return {val: {redirect: text}, info: redirect_info(host, text)};
+  if (kind?.redirect){
+    return {val: {redirect: text}, info: redirect_info(host, text),
+      note: text.startsWith('http:') &&
+      'We suggest https:// instead of http://'};
+  }
   return {val: {webapp: text}, check};
+}
+
+// whether the kernel finds a file
+async function lfile_exists(lfile){
+  try {
+    return (await fetch('/.lif/'+lfile, {method: 'HEAD'})).ok;
+  } catch(e){}
+}
+
+// whether a repository that has no package.json exists
+async function repo_exists(lmod){
+  let found = await Promise.all(repo_files.map(file=>
+    lfile_exists(lmod+'/'+file)));
+  return found.some(Boolean);
 }
 
 // Looks up the package of a source, with the lookup of the kernel itself.
@@ -110,8 +130,9 @@ export async function src_check(webapp){
     return {warn: 'Cannot check '+name+': '+e.message};
   }
   if (res.status==404){
-    return {warn: l.reg=='npm' ? name+' not found' :
-      name+' or its package.json not found'};
+    if (l.reg=='git' && await repo_exists(l.lmod))
+      return {warn: 'No package.json in '+name};
+    return {warn: name+' not found'};
   }
   if (res.status!=200)
     return {warn: 'Cannot check '+name+': '+text.slice(0, 100)};
@@ -131,6 +152,10 @@ export async function src_check(webapp){
     return {warn: name+': '+entry+' is not one of '+app_exts.join(', '),
       link};
   }
+  let lfile = entry.startsWith('./') ? l.lmod+entry.slice(1) :
+    T_npm_to_lfile(entry);
+  if (!await lfile_exists(lfile))
+    return {warn: name+': '+entry+' not found', link};
   return {ok: name+(pkg.version ? ' '+pkg.version : '')+': '+entry};
 }
 
