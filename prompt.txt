@@ -3163,3 +3163,30 @@ set the status of the current key, and a failed check showed nothing
 (now "Cannot check the key: reason").
 Texts of Kv_add_raw_screen: "Key is available", "Key is taken".
 ---
+USER:
+Get Domain Name: make the Website source code field easier for newbies.
+A table of prefixes (npm: git://github.com/ git://gitlab.com/ github:
+gitlab: https://): while typing, only the examples that still fit stay,
+the typed letters in bold; once one is left and another letter is typed,
+feedback specific to that prefix. https: "Redirect https://my-domain ->
+https://a". Text starting with { is JSON editing: text that fails
+JSON.parse() is forbidden; then "missing webapp or redirect". The parser
+(or the JSON parser) disables Register; a source that passes it but
+fails our dynamic tests asks "Website source error: ... Register
+anyway?" <Cancel> <Register>. Keep the rules, parsing, checks and
+messages as non-UI functions outside the UI code.
+
+CLAUDE:
+New domain_src.js (no UI): src_kinds (the prefix table), src_parse(text,
+host) (hints, error, info, warn, the value to store, what to look up),
+src_check(webapp) (looks up package.json through the kernel's own
+/.lif/ lookup: not found, no webapp or main, entry of a type the kernel
+does not run), src_warn() (the text of the question).
+Stored value: https:// or http:// text -> {"redirect": text}; text
+starting with { -> itself; any other -> {"webapp": text} as before.
+wallet.jsx: Webapp_src_field shows what src_parse()/src_check() say (a
+one-row text box, five rows in JSON mode); Get_domain_screen stores
+src.val and asks before Register; Tx_form: confirm prop; the modal:
+confirm(msg, ok_text) with Cancel; useCheck(key, check) is the delayed
+check, now under useKvStatus() too; webapp_valid() removed.
+---

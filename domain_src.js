@@ -1,0 +1,142 @@
+// domain_src.js - the website source of a domain (Get Domain Name): from
+// what the user types to the hints, the checks, the messages and the value
+// that is stored. No UI here.
+import {T_npm_parse, T_npm_to_lfile, T_lfile_parse, pkg_exports_lookup}
+  from 'lif-kernel/lpm';
+
+// The kinds of source that have a hint and checks. A source of another kind
+// that the parser accepts is stored as it is, with no check.
+// git: its rest is user/project. redirect: stored as a redirect.
+export const src_kinds = [
+  {prefix: 'npm:', example: 'npm:my-package'},
+  {prefix: 'git://github.com/', git: true,
+    example: 'git://github.com/my-user/my-project'},
+  {prefix: 'git://gitlab.com/', git: true,
+    example: 'git://gitlab.com/my-user/my-project'},
+  {prefix: 'github:', git: true, example: 'github:my-user/my-project'},
+  {prefix: 'gitlab:', git: true, example: 'gitlab:my-user/my-project'},
+  {prefix: 'https://', redirect: true, example: 'https://my-website.com'},
+  {prefix: 'http://', redirect: true, hidden: true},
+];
+// the file types the kernel runs as an app
+const app_exts = ['html', 'js', 'jsx', 'ts', 'tsx'];
+
+// the kind of a source: its prefix and at least one more letter
+const src_kind = text=>src_kinds.find(k=>
+  text.startsWith(k.prefix) && text!=k.prefix);
+
+// A source by the parser. {error}: refused. {check}: accepted, and its
+// package can be looked up with src_check().
+function webapp_parse(webapp){
+  let kind = src_kind(webapp);
+  let rest = kind && webapp.slice(kind.prefix.length);
+  if (kind?.git && !/^[^\/]+\/[^\/]/.test(rest))
+    return {error: 'Missing repository name'};
+  if (!/^[^\/]*:/.test(webapp))
+    return {error: 'Missing prefix, such as npm:'};
+  try {
+    T_npm_parse(webapp);
+  } catch(e){
+    return {error: e.message};
+  }
+  return {check: kind && !kind.redirect ? webapp : undefined};
+}
+
+const redirect_info = (host, to)=>'Redirect https://'+host+' -> '+to;
+
+// text starting with '{': the value itself, as JSON
+function src_parse_json(text, host){
+  let val;
+  try {
+    val = JSON.parse(text);
+  } catch(e){
+    return {json: true, error: 'Invalid JSON: '+e.message};
+  }
+  let src = {json: true, val};
+  if (val.redirect)
+    return {...src, info: redirect_info(host, val.redirect)};
+  if (!val.webapp)
+    return {...src, warn: 'Missing "webapp" or "redirect"'};
+  if (typeof val.webapp!='string')
+    return src;
+  let {error, check} = webapp_parse(val.webapp);
+  return {...src, warn: error, check};
+}
+
+// What the user typed, with no network. host: the domain being registered.
+// Returns:
+// hints, typed: the kinds that still fit the text, and how many of their
+//   letters were typed
+// json: the text is the value itself
+// val: the value to store. Missing: the text cannot be registered
+// error: why it cannot be registered
+// info: what the domain will do
+// warn: registered only after a question
+// check: the source to look up with src_check()
+export function src_parse(text, host){
+  let all = src_kinds.filter(k=>!k.hidden);
+  if (!text)
+    return {hints: all, typed: 0};
+  if (text[0]=='{')
+    return src_parse_json(text, host);
+  let kind = src_kind(text);
+  let hints = all.filter(k=>k.prefix.startsWith(text));
+  if (!kind && hints.length)
+    return {hints, typed: text.length};
+  let {error, check} = webapp_parse(text);
+  if (error)
+    return {error};
+  if (kind?.redirect)
+    return {val: {redirect: text}, info: redirect_info(host, text)};
+  return {val: {webapp: text}, check};
+}
+
+// Looks up the package of a source, with the lookup of the kernel itself.
+// Returns {ok: text}, or {warn: text, link: its package.json}.
+export async function src_check(webapp){
+  let l = T_lfile_parse(T_npm_to_lfile(webapp));
+  let id = l.lmod.slice(4);
+  let name = l.reg=='npm' ? 'npm package '+id : 'repository '+id;
+  // the page of its package.json. ver: of npm, once known
+  let link_get = ver=>l.reg=='npm' ?
+    'https://app.unpkg.com/'+id+(ver ? '@'+ver : '')+'/files/package.json' :
+    'https://'+id+(id.startsWith('gitlab.com/') ? '/-' : '')
+    +'/blob/HEAD/package.json';
+  let res, text, pkg;
+  try {
+    res = await fetch('/.lif/'+l.lmod+'/package.json');
+    text = await res.text();
+  } catch(e){
+    return {warn: 'Cannot check '+name+': '+e.message};
+  }
+  if (res.status==404){
+    return {warn: l.reg=='npm' ? name+' not found' :
+      name+' or its package.json not found'};
+  }
+  if (res.status!=200)
+    return {warn: 'Cannot check '+name+': '+text.slice(0, 100)};
+  try {
+    pkg = JSON.parse(text);
+  } catch(e){
+    return {warn: 'Invalid package.json of '+name, link: link_get()};
+  }
+  let link = link_get(!id.slice(1).includes('@') && pkg.version);
+  // as the kernel: the file given, else the webapp of the package, else
+  // its main
+  let entry = l.path ? '.'+l.path : pkg.lif?.webapp || pkg.webapp ||
+    pkg_exports_lookup(pkg, '.');
+  if (!entry)
+    return {warn: 'No webapp or main in package.json of '+name, link};
+  if (!app_exts.includes(entry.split('.').pop())){
+    return {warn: name+': '+entry+' is not one of '+app_exts.join(', '),
+      link};
+  }
+  return {ok: name+(pkg.version ? ' '+pkg.version : '')+': '+entry};
+}
+
+// The problem to ask about before registering a source that can be
+// registered, if it has one. src: the src_parse() of text.
+export async function src_warn(text, src){
+  let warn = src.warn || src.check && (await src_check(src.check)).warn;
+  return warn && 'Website source error: '+text+': '+warn+'.';
+}

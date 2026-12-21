@@ -9,7 +9,6 @@ import etask from 'lif-kernel/etask';
 import {OE, OV, OA, ewait, esleep, CE, CEL, json, assert, str}
   from 'lif-kernel/util';
 import {ipc_postmessage} from 'lif-kernel/rpc';
-import {npm_parse} from 'lif-kernel/lpm';
 const {split_ws} = str;
 import {settings_get, settings_save, settings_cs_fetch,
   wallet_db_init, wallet_fetch, wallet_subscribe,
@@ -24,6 +23,7 @@ import {settings_get, settings_save, settings_cs_fetch,
   buf_to_hex, db_clear_all, parse_xpub, parse_xkey, xpub_derive_addr,
   sign_message, verify_message,
 } from './wallet_db.js';
+import {src_parse, src_check, src_warn} from './domain_src.js';
 import {mine_stats_calc, mine_stats_calc_default} from './mine.js';
 import {mine_solo, mine_instant, mine_instant_pool, mine_slave_set,
   } from './mine_pool.js';
@@ -62,9 +62,15 @@ function Modal_provider({children}){
   // an unexpected throw (a bug) of a critical action: shown
   const error = err=>alert(<>Unexpected error.
     <div className="mt8 small muted">Details: {err.message}</div></>);
-  const close = ()=>{ modal?.resolve(); setModal(null); };
+  // a question: true when answered with the ok button
+  const confirm = useCallback(async(msg, ok_text)=>{
+    let wait = ewait();
+    setModal({msg, ok_text, resolve: ok=>wait.return(ok)});
+    return await wait;
+  }, []);
+  const close = ok=>{ modal?.resolve(ok===true); setModal(null); };
   return (
-    <Modal_context.Provider value={{alert, error}}>
+    <Modal_context.Provider value={{alert, error, confirm}}>
       {children}
       {modal && (
         <div onClick={close}
@@ -76,7 +82,14 @@ function Modal_provider({children}){
               ✕
             </button>
             <div className="modal_msg">{modal.msg}</div>
-            <button onClick={close} className="mt16 btn_main">OK</button>
+            {modal.ok_text ?
+              <div className="row mt16">
+                <button onClick={close}>Cancel</button>
+                <button onClick={()=>close(true)} className="btn_main">
+                  {modal.ok_text}
+                </button>
+              </div> :
+              <button onClick={close} className="mt16 btn_main">OK</button>}
           </div>
         </div>
       )}
@@ -2622,33 +2635,42 @@ function kv_status_str(kv){
     kv.not_found ? 'available' : 'taken';
 }
 
-// Whether a key is taken: asks the node 500ms after the last change of the
-// key. Returns {status, error}: status is undefined (no key), 'checking',
-// 'available', 'taken' or 'error'.
-function useKvStatus(netconf, key){
+// The answer of check(key), asked 500ms after the last change of the key.
+// {checking: true} while waiting, {} with no key. An answer for an older
+// key is dropped.
+function useCheck(key, check){
   const [res, setRes] = useState({});
   useEffect(()=>{
     let cancelled = false;
     (async()=>{
       if (!key)
         return void setRes({});
-      setRes({status: 'checking'});
+      setRes({checking: true});
       await esleep(500);
       if (cancelled)
         return;
-      let kv;
-      try {
-        kv = await _el(netconf).lif_kv_get(key);
-      } catch(e){
-        kv = {error: e.message||e};
-      }
-      if (cancelled)
-        return;
-      setRes({status: kv_status_str(kv), error: ''+(kv?.error||'no answer')});
+      let r = await check(key);
+      if (!cancelled)
+        setRes(r);
     })();
     return ()=>{ cancelled = true; };
   }, [key]);
   return res;
+}
+
+// Whether a key is taken. Returns {status, error}: status is undefined (no
+// key), 'checking', 'available', 'taken' or 'error'.
+function useKvStatus(netconf, key){
+  const res = useCheck(key, async()=>{
+    let kv;
+    try {
+      kv = await _el(netconf).lif_kv_get(key);
+    } catch(e){
+      kv = {error: e.message||e};
+    }
+    return {status: kv_status_str(kv), error: ''+(kv?.error||'no answer')};
+  });
+  return res.checking ? {status: 'checking'} : res;
 }
 
 // a domain name: [a-z0-9-], no '-' at the beginning or the end, no '--'
@@ -2700,21 +2722,35 @@ function Domain_name_field({netconf, value: name, onChange, onValid}){
   );
 }
 
-function webapp_valid(webapp){
-  return /^[^\/]*:/.test(webapp) && !!npm_parse(webapp);
-}
-
-// The website source field of Register Domain and Get Domain
-function Webapp_src_field({value, onChange, onValid}){
-  const valid = webapp_valid(value);
+// The website source field of Get Domain: shows what domain_src.js says
+// of the text. host: the domain being registered
+function Webapp_src_field({value, onChange, onValid, host}){
+  const src = src_parse(value, host);
+  const check = useCheck(src.check, src_check);
+  const [focus, setFocus] = useState(false);
+  const valid = !!src.val;
   useEffect(()=>{ onValid(valid); }, [valid]);
+  const msg = (cls, text)=>text &&
+    <div className={'mt4 small '+cls}>{text}</div>;
   return (
     <Field label="Website source code (npm, github, gitlab):" value={value}
-      onChange={v=>onChange(v.trim())}
+      onChange={v=>onChange(v[0]=='{' ? v : v.trim())}
+      onFocus={()=>setFocus(true)} onBlur={()=>setFocus(false)}
+      rows={src.json ? 5 : 1} spellCheck={false}
       placeholder="git://github.com/lif-zone/lif-basic or npm:lif-basic" mono>
-      {value && !valid &&
-        <div className="mt4 small err">
-          Invalid website source</div>}
+      {msg('err', src.error)}
+      {msg('err', src.warn)}
+      {focus && src.hints?.map(k=>(
+        <div key={k.prefix} className="mt4 small mono muted">
+          <b>{k.example.slice(0, src.typed)}</b>{k.example.slice(src.typed)}
+        </div>
+      ))}
+      {msg('muted', src.info)}
+      {msg('muted', check.checking && 'Checking…')}
+      {msg('ok', check.ok)}
+      {msg('err', check.warn && <>{check.warn}{check.link && <> (<a
+        href={check.link} target="_blank" rel="noopener">package.json</a>)
+        </>}</>)}
     </Field>
   );
 }
@@ -2811,16 +2847,24 @@ function sub_dns(hostname){
 // the domain registration screen: key dns/NAME, value {webapp: SRC}.
 // domain, webapp: of a /get_domain link
 function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
+  const modal = useModal();
   const form = useForm({name: sub_dns(domain).toLowerCase(), webapp: _webapp});
   const {name, webapp} = form.v;
+  const host = (name||'my-domain')+domain_ending();
+  const src = src_parse(webapp, host);
+  // a source with a problem is registered only after a question
+  const confirm = async()=>{
+    let warn = await src_warn(webapp, src);
+    return !warn || await modal.confirm(warn+' Register anyway?', 'Register');
+  };
   return (
     <Tx_form wallet={wallet} nav={nav} form={form} title="Get Domain Name"
-      valid={wallet_backed_up(wallet)}
+      valid={wallet_backed_up(wallet)} confirm={confirm}
       build={fee=>kv_tx_add({wallet, key: 'dns/'+name,
-        val: JSON.stringify({webapp}), fee})}
+        val: JSON.stringify(src.val||{webapp}), fee})}
       sent="Domain registration sent!" text="Register" busy="Registering…">
       <Domain_name_field {...form.field('name')} netconf={wallet.netconf} />
-      <Webapp_src_field {...form.field('webapp')} />
+      <Webapp_src_field {...form.field('webapp')} host={host} />
       {wallet.ls.mnemonic &&
         <Wallet_backup wallet={wallet} />
       }
@@ -3174,9 +3218,10 @@ function useSend(wallet, nav){
 // a screen that sends a transaction: its fields (children), then the fee,
 // the balance and the send button.
 // build(fee): builds the transaction; without a fee: for its fee.
-// form: its useForm(), when it has fields. valid: what else must hold
-function Tx_form({wallet, nav, form, title, build, valid=true, sent, text,
-  busy, children})
+// form: its useForm(), when it has fields. valid: what else must hold.
+// confirm(): asked before sending; false cancels
+function Tx_form({wallet, nav, form, title, build, valid=true, confirm, sent,
+  text, busy, children})
 {
   const {sending, send} = useSend(wallet, nav);
   const [fee, setFee] = useState(()=>build().fee);
@@ -3187,7 +3232,11 @@ function Tx_form({wallet, nav, form, title, build, valid=true, sent, text,
       {children}
       <Fee_field value={fee} onChange={setFee} netconf={wallet.netconf} />
       <Balance_and_mine wallet={wallet} cost={fee} onSufficient={set_bal_ok} />
-      <Send_button onClick={()=>send(()=>build(fee), sent)} sending={sending}
+      <Send_button sending={sending}
+        onClick={async()=>{
+          if (!confirm || await confirm())
+            send(()=>build(fee), sent);
+        }}
         disabled={!valid||form?.valid===false||!bal_ok} text={text}
         busy={busy} />
     </Screen>
