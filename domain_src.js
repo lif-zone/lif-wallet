@@ -100,7 +100,7 @@ export function src_parse(text, host){
 // whether the kernel finds a file
 async function lfile_exists(lfile){
   try {
-    return (await fetch('/.lif/'+lfile, {method: 'HEAD'})).ok;
+    return (await fetch('/.lif/'+lfile)).ok;
   } catch(e){}
 }
 

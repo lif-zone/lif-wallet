@@ -3206,3 +3206,10 @@ gets the note "We suggest https:// instead of http://".
 wallet.jsx: Webapp_src_field: the box is as tall as its text (a new line
 is kept only in JSON mode); the note is shown.
 ---
+USER:
+I see {method: 'HEAD'}. Totally useless. for what?!
+
+CLAUDE:
+domain_src.js: lfile_exists() asks the kernel with a plain fetch, with
+no {method: 'HEAD'}: the body is not read anyway.
+---
