@@ -3213,3 +3213,28 @@ CLAUDE:
 domain_src.js: lfile_exists() asks the kernel with a plain fetch, with
 no {method: 'HEAD'}: the body is not read anyway.
 ---
+USER:
+Separate the cases (README.md, index.js <- VS -> index.html,
+package.json with webapp). If index.html, and no package.json or no
+webapp in it: detect it as a "static website": index.html is served, and
+all files as {web_exports: {"./*": "./*"}}, like https:// is detected as
+a redirect. Without a webapp it is not a lif app; package.main is not
+for webapps, it is a programming library: with no index.html and no
+webapp there is no valid site to show.
+
+CLAUDE:
+domain_src.js: src_check(): a file given in the source or the webapp of
+its package.json is an app; else its index.html is a static website;
+else "No webapp in package.json and no index.html in ..." (the main of a
+package is not used); a git source with none of package.json,
+index.html, README.md, index.js: "repository ... not found".
+A static website is stored as {"webapp": {"lif": {"webapp": source,
+"patches": {source: {"./package.json": {"json": {"lif": {"webapp":
+"./index.html", "web_exports": {"./*": "./*"}}}}}}}}} (static_val()):
+the patch of the kernel gives the source a package.json. In JSON mode
+the typed value is stored as it is, so an index.html without a webapp is
+a warning there. src_val(src, check): the value to store.
+wallet.jsx: Get_domain_screen holds the check and stores src_val();
+Register is off while checking; Tx_form: fee_dep, so the fee follows
+the stored value.
+---

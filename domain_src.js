@@ -1,8 +1,7 @@
 // domain_src.js - the website source of a domain (Get Domain Name): from
 // what the user types to the hints, the checks, the messages and the value
 // that is stored. No UI here.
-import {T_npm_parse, T_npm_to_lfile, T_lfile_parse, pkg_exports_lookup}
-  from 'lif-kernel/lpm';
+import {T_npm_parse, T_npm_to_lfile, T_lfile_parse} from 'lif-kernel/lpm';
 
 // The kinds of source that have a hint and checks. A source of another kind
 // that the parser accepts is stored as it is, with no check.
@@ -18,8 +17,8 @@ export const src_kinds = [
   {prefix: 'https://', redirect: true, example: 'https://my-website.com'},
   {prefix: 'http://', redirect: true, hidden: true},
 ];
-// a repository exists when one of these files is found in it
-const repo_files = ['README.md', 'index.html', 'index.js'];
+// a repository with no website exists when one of these files is found
+const repo_files = ['README.md', 'index.js'];
 // the file types the kernel runs as an app
 const app_exts = ['html', 'js', 'jsx', 'ts', 'tsx'];
 
@@ -104,64 +103,88 @@ async function lfile_exists(lfile){
   } catch(e){}
 }
 
-// whether a repository that has no package.json exists
+// whether a repository exists
 async function repo_exists(lmod){
   let found = await Promise.all(repo_files.map(file=>
     lfile_exists(lmod+'/'+file)));
   return found.some(Boolean);
 }
 
-// Looks up the package of a source, with the lookup of the kernel itself.
-// Returns {ok: text}, or {warn: text, link: its package.json}.
-export async function src_check(webapp){
+// The value of a static website: a source with an index.html and no webapp
+// in its package.json. The patch gives it a package.json that runs
+// index.html and serves its files from the root of the domain.
+function static_val(webapp, lmod){
+  return {webapp: {lif: {webapp, patches: {['lif:'+lmod]: {'./package.json':
+    {json: {lif: {webapp: './index.html', web_exports: {'./*': './*'}}}},
+  }}}}};
+}
+
+// Looks up a source, with the lookup of the kernel itself. What it is:
+// - a file given in it, or the webapp of its package.json: an app
+// - else its index.html: a static website (not when no_static)
+// - else: no website. The main of a package is a module, not a website.
+// Returns {ok: text}, and for a static website also {val: the value to
+// store}; or {warn: text, link: its package.json}.
+export async function src_check(webapp, no_static){
   let l = T_lfile_parse(T_npm_to_lfile(webapp));
   let id = l.lmod.slice(4);
   let name = l.reg=='npm' ? 'npm package '+id : 'repository '+id;
-  // the page of its package.json. ver: of npm, once known
-  let link_get = ver=>l.reg=='npm' ?
-    'https://app.unpkg.com/'+id+(ver ? '@'+ver : '')+'/files/package.json' :
-    'https://'+id+(id.startsWith('gitlab.com/') ? '/-' : '')
-    +'/blob/HEAD/package.json';
-  let res, text, pkg;
+  let res, text, pkg, link;
   try {
     res = await fetch('/.lif/'+l.lmod+'/package.json');
     text = await res.text();
   } catch(e){
     return {warn: 'Cannot check '+name+': '+e.message};
   }
-  if (res.status==404){
-    if (l.reg=='git' && await repo_exists(l.lmod))
-      return {warn: 'No package.json in '+name};
-    return {warn: name+' not found'};
-  }
-  if (res.status!=200)
+  if (res.status!=200 && res.status!=404)
     return {warn: 'Cannot check '+name+': '+text.slice(0, 100)};
-  try {
-    pkg = JSON.parse(text);
-  } catch(e){
-    return {warn: 'Invalid package.json of '+name, link: link_get()};
+  if (res.status==200){
+    // the page of its package.json
+    let ver = l.reg=='npm' && !id.slice(1).includes('@') &&
+      text.match(/"version":\s*"([^"]+)"/)?.[1];
+    link = l.reg=='npm' ? 'https://app.unpkg.com/'+id+(ver ? '@'+ver : '')
+      +'/files/package.json' : 'https://'+id
+      +(id.startsWith('gitlab.com/') ? '/-' : '')+'/blob/HEAD/package.json';
+    try {
+      pkg = JSON.parse(text);
+    } catch(e){
+      return {warn: 'Invalid package.json of '+name, link};
+    }
+  } else if (l.reg=='npm')
+    return {warn: name+' not found'};
+  let entry = l.path.slice(1) || pkg?.lif?.webapp || pkg?.webapp;
+  if (entry){
+    entry = entry.replace(/^(\.\/)+/, '');
+    if (!app_exts.includes(entry.split('.').pop())){
+      return {warn: name+': '+entry+' is not one of '+app_exts.join(', '),
+        link};
+    }
+    if (!await lfile_exists(l.lmod+'/'+entry))
+      return {warn: name+': '+entry+' not found', link};
+    return {ok: name+(pkg?.version ? ' '+pkg.version : '')+': '+entry};
   }
-  let link = link_get(!id.slice(1).includes('@') && pkg.version);
-  // as the kernel: the file given, else the webapp of the package, else
-  // its main
-  let entry = l.path ? '.'+l.path : pkg.lif?.webapp || pkg.webapp ||
-    pkg_exports_lookup(pkg, '.');
-  if (!entry)
-    return {warn: 'No webapp or main in package.json of '+name, link};
-  if (!app_exts.includes(entry.split('.').pop())){
-    return {warn: name+': '+entry+' is not one of '+app_exts.join(', '),
+  if (await lfile_exists(l.lmod+'/index.html')){
+    if (no_static)
+      return {warn: 'No webapp in package.json of '+name, link};
+    return {ok: 'Static website: index.html of '+name,
+      val: static_val(webapp, l.lmod)};
+  }
+  if (pkg || await repo_exists(l.lmod)){
+    return {warn: 'No webapp in package.json and no index.html in '+name,
       link};
   }
-  let lfile = entry.startsWith('./') ? l.lmod+entry.slice(1) :
-    T_npm_to_lfile(entry);
-  if (!await lfile_exists(lfile))
-    return {warn: name+': '+entry+' not found', link};
-  return {ok: name+(pkg.version ? ' '+pkg.version : '')+': '+entry};
+  return {warn: name+' not found'};
+}
+
+// The value to store. src: the src_parse() of the text. check: the
+// src_check() of src.check, when it has one.
+export function src_val(src, check){
+  return check?.val || src.val;
 }
 
 // The problem to ask about before registering a source that can be
-// registered, if it has one. src: the src_parse() of text.
-export async function src_warn(text, src){
-  let warn = src.warn || src.check && (await src_check(src.check)).warn;
+// registered, if it has one.
+export function src_warn(text, src, check){
+  let warn = src.warn || check?.warn;
   return warn && 'Website source error: '+text+': '+warn+'.';
 }

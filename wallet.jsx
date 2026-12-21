@@ -23,7 +23,7 @@ import {settings_get, settings_save, settings_cs_fetch,
   buf_to_hex, db_clear_all, parse_xpub, parse_xkey, xpub_derive_addr,
   sign_message, verify_message,
 } from './wallet_db.js';
-import {src_parse, src_check, src_warn} from './domain_src.js';
+import {src_parse, src_check, src_val, src_warn} from './domain_src.js';
 import {mine_stats_calc, mine_stats_calc_default} from './mine.js';
 import {mine_solo, mine_instant, mine_instant_pool, mine_slave_set,
   } from './mine_pool.js';
@@ -2723,12 +2723,10 @@ function Domain_name_field({netconf, value: name, onChange, onValid}){
 }
 
 // The website source field of Get Domain: shows what domain_src.js says
-// of the text. host: the domain being registered
-function Webapp_src_field({value, onChange, onValid, host}){
-  const src = src_parse(value, host);
-  const check = useCheck(src.check, src_check);
+// of the text. src: its src_parse(). check: its src_check()
+function Webapp_src_field({value, onChange, onValid, src, check}){
   const [focus, setFocus] = useState(false);
-  const valid = !!src.val;
+  const valid = !!src.val && !check.checking;
   useEffect(()=>{ onValid(valid); }, [valid]);
   const msg = (cls, text)=>text &&
     <div className={'mt4 small '+cls}>{text}</div>;
@@ -2853,19 +2851,23 @@ function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
   const {name, webapp} = form.v;
   const host = (name||'my-domain')+domain_ending();
   const src = src_parse(webapp, host);
+  // the key: a source typed as it is can be a static website, in JSON not
+  const check = useCheck(src.check && (src.json ? 'json ' : '')+src.check,
+    ()=>src_check(src.check, src.json));
+  const val = JSON.stringify(src_val(src, check)||{webapp});
   // a source with a problem is registered only after a question
   const confirm = async()=>{
-    let warn = await src_warn(webapp, src);
+    let warn = src_warn(webapp, src, check);
     return !warn || await modal.confirm(warn+' Register anyway?', 'Register');
   };
   return (
     <Tx_form wallet={wallet} nav={nav} form={form} title="Get Domain Name"
       valid={wallet_backed_up(wallet)} confirm={confirm}
-      build={fee=>kv_tx_add({wallet, key: 'dns/'+name,
-        val: JSON.stringify(src.val||{webapp}), fee})}
+      build={fee=>kv_tx_add({wallet, key: 'dns/'+name, val, fee})}
+      fee_dep={val}
       sent="Domain registration sent!" text="Register" busy="Registering…">
       <Domain_name_field {...form.field('name')} netconf={wallet.netconf} />
-      <Webapp_src_field {...form.field('webapp')} host={host} />
+      <Webapp_src_field {...form.field('webapp')} src={src} check={check} />
       {wallet.ls.mnemonic &&
         <Wallet_backup wallet={wallet} />
       }
@@ -3220,14 +3222,15 @@ function useSend(wallet, nav){
 // the balance and the send button.
 // build(fee): builds the transaction; without a fee: for its fee.
 // form: its useForm(), when it has fields. valid: what else must hold.
-// confirm(): asked before sending; false cancels
-function Tx_form({wallet, nav, form, title, build, valid=true, confirm, sent,
-  text, busy, children})
+// confirm(): asked before sending; false cancels. fee_dep: what else, when
+// it changes, changes the fee
+function Tx_form({wallet, nav, form, title, build, valid=true, confirm,
+  fee_dep, sent, text, busy, children})
 {
   const {sending, send} = useSend(wallet, nav);
   const [fee, setFee] = useState(()=>build().fee);
   const [bal_ok, set_bal_ok] = useState(true);
-  useEffect(()=>{ setFee(build().fee); }, [form?.v]);
+  useEffect(()=>{ setFee(build().fee); }, [form?.v, fee_dep]);
   return (
     <Screen title={title}>
       {children}
