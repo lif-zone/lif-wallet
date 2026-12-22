@@ -19,6 +19,10 @@ export const src_kinds = [
 ];
 // a repository with no website exists when one of these files is found
 const repo_files = ['README.md', 'index.js'];
+// the example webapp, offered while a git prefix is typed
+const example = {text: 'See example webapp lif-basic',
+  value: 'github:lif-zone/lif-basic',
+  url: 'https://github.com/lif-zone/lif-basic'};
 // the file types the kernel runs as an app
 const app_exts = ['html', 'js', 'jsx', 'ts', 'tsx'];
 
@@ -44,6 +48,15 @@ function webapp_parse(webapp){
 }
 
 const redirect_info = (host, to)=>'Redirect https://'+host+' -> '+to;
+
+// a redirect to the page of a repository: its webapp may be what was meant
+function repo_suggest(text){
+  let m = text.match(/^https:\/\/(github|gitlab)\.com\/([^\/]+\/[^\/?#]+?)\/?$/);
+  if (!m)
+    return;
+  let value = m[1]+':'+m[2];
+  return {text: 'Did you mean '+value+' webapp?', value};
+}
 
 // text starting with '{': the value itself, as JSON
 function src_parse_json(text, host){
@@ -73,6 +86,8 @@ function src_parse_json(text, host){
 // error: why it cannot be registered
 // info: what the domain will do
 // note: a suggestion
+// suggest: {text, value, url}: a line to click, that changes the text to
+//   value, and opens url if it has one
 // warn: registered only after a question
 // check: the source to look up with src_check()
 export function src_parse(text, host){
@@ -84,14 +99,16 @@ export function src_parse(text, host){
   let kind = src_kind(text);
   let hints = all.filter(k=>k.prefix.startsWith(text));
   if (!kind && hints.length)
-    return {hints, typed: text.length};
+    return {hints, typed: text.length,
+      suggest: hints.every(k=>k.git) && example};
   let {error, check} = webapp_parse(text);
   if (error)
     return {error};
   if (kind?.redirect){
     return {val: {redirect: text}, info: redirect_info(host, text),
       note: text.startsWith('http:') &&
-      'We suggest https:// instead of http://'};
+      'We suggest https:// instead of http://',
+      suggest: repo_suggest(text)};
   }
   return {val: {webapp: text}, check};
 }

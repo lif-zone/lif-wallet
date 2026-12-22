@@ -3246,3 +3246,25 @@ style.css: .progress_bar background back to #4a4, the green it had
 before the "own look from the logo colors" change (was a gradient
 from --sun to --main).
 ---
+USER:
+Add support to lif-wallet Get Domain page, that in website source, if
+entered specifically: https://github.com/REPO/USER, then in addition to
+saying its "redirect", it will add a like with "Did you mean
+github:REPO/USER webapp?" and clicking on it, CHANGES the entered text
+in the box to this. Same for gitlab.
+Also, while trying 'git' and 'github' prefix, thre will be a line at the
+bottom: "See example webapp lif-basic", clicking on it does TWO things:
+1) changes the edit box to the github:lif-zone/lif-basic, AND opens a
+window to the https://github.com/lif-zone/lif-basic, so he can view the
+example.
+CLAUDE:
+domain_src.js: src_parse() returns suggest: {text, value, url}, a line
+to click. repo_suggest(): a redirect that is exactly
+https://github.com/user/repo or https://gitlab.com/user/repo gives
+"Did you mean github:user/repo webapp?". While the typed text is the
+beginning of git prefixes only, suggest is the example (lif-basic),
+with its url.
+wallet.jsx: Webapp_src_field shows src.suggest as a link under the
+other lines: a click sets the text to its value, and opens its url in a
+new window if it has one.
+---

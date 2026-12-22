@@ -2745,6 +2745,13 @@ function Webapp_src_field({value, onChange, onValid, src, check}){
       ))}
       {msg('muted', src.info)}
       {msg('warn', src.note)}
+      {(focus || !src.hints) && src.suggest && msg('', <a
+        href={src.suggest.url||'#'} target="_blank" rel="noopener"
+        onMouseDown={e=>e.preventDefault()} onClick={e=>{
+          if (!src.suggest.url)
+            e.preventDefault();
+          onChange(src.suggest.value);
+        }}>{src.suggest.text}</a>)}
       {msg('muted', check.checking && 'Checking…')}
       {msg('ok', check.ok)}
       {msg('err', check.warn && <>{check.warn}{check.link && <> (<a
