@@ -3238,3 +3238,11 @@ wallet.jsx: Get_domain_screen holds the check and stores src_val();
 Register is off while checking; Tx_form: fee_dep, so the fee follows
 the stored value.
 ---
+USER:
+the lif-wallet mining widget progress bar, was changed from green to
+orange-blue gradiant. It should be changed back to green.
+CLAUDE:
+style.css: .progress_bar background back to #4a4, the green it had
+before the "own look from the logo colors" change (was a gradient
+from --sun to --main).
+---

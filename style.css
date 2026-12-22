@@ -327,7 +327,7 @@ td { padding: 5px 0; }
   overflow: hidden;
 }
 .progress_bar {
-  background: linear-gradient(90deg, var(--sun), var(--main));
+  background: #4a4;
   height: 100%;
   transition: width 0.5s;
 }
