@@ -3268,3 +3268,57 @@ wallet.jsx: Webapp_src_field shows src.suggest as a link under the
 other lines: a click sets the text to its value, and opens its url in a
 new window if it has one.
 ---
+USER:
+I want to make lif-wallet also runnable by "classic" nextjs or vite
+(whatever is simplest, with MINIMAL changes/additions).
+(then:) yes, run npm install, add vite and try it
+CLAUDE:
+The wallet also runs under vite: npm run dev, npm run build.
+New: index.html (loads _main.js; LIF does not use it), vite.config.mjs
+(alias of node's events to lif-kernel/events, target esnext for the
+top-level await, worker format es, keepNames since lif-kernel code
+breaks when its class names are shortened, and a proxy of /.lif.net to
+pub.site for dev and preview). package.json: vite in devDependencies,
+scripts dev and build. .gitignore: dist/.
+main.tsx: import './style.css' (the form both vite and the kernel know).
+node_env.js: globalThis.process ||= the process of lif-kernel/compat
+(vite has no process). wallet.jsx, mine.js: import.meta.resolve('./x')
+-> new URL('./x', import.meta.url), which vite build follows; the QR
+and bright icons are named once (qrcode_svg, bright_ico).
+Under vite there is no kernel: the website source check of Get Domain
+cannot work there.
+---
+USER:
+is there no way in vite to make it ALSO recognize
+import.meta.resolve('<static file name>')?
+(then:) yes, write the plugin and put import.meta.resolve() back
+CLAUDE:
+vite.config.mjs: resolve_plugin, a plugin of our own that runs first and
+rewrites import.meta.resolve('./file') to new URL('./file',
+import.meta.url).href, and inside new Worker( to the form without .href,
+so that vite build takes the icons along and bundles the worker.
+wallet.jsx and mine.js are back to import.meta.resolve(), with no change
+for vite (this replaces the new URL() change of the entry above).
+---
+USER:
+Can this also be handled? where there is import "xxx.css" with {type:
+"css"} --> import "xxx.css"?
+(then:) yes, add the rule and put the css import back
+CLAUDE:
+vite.config.mjs: the plugin (now lif_plugin) also rewrites
+import x from './file.css' with {type: 'css'} to the css as text
+(?inline) put in a new CSSStyleSheet named x, so
+document.adoptedStyleSheets.push(x) works as it is.
+main.tsx is back to the standard css import, with no change for vite.
+---
+USER:
+So maybe the problem is in the "compatibility layer"? i.e. compat.js
+needs to be fixed/improved?
+(then:) yes, fix compat.js, restore node_env.js and test both modes
+CLAUDE:
+node_env.js is back to its committed form: lif-kernel/compat now makes
+the global process when there is none (fixed in lif-kernel), so the
+wallet has no source change for vite. Under vite this needs the
+lif-kernel of package-lock.json to be the one with the fix
+(npm update lif-kernel after lif-kernel is pushed).
+---

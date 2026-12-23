@@ -31,7 +31,8 @@
     "mocha": "11.7.6",
     "mocha-junit-reporter": "2.2.1",
     "mocha-multi-reporters": "1.5.1",
-    "puppeteer-core": "25.1.0"
+    "puppeteer-core": "25.1.0",
+    "vite": "8.4.5"
   },
   "lif": {
     "webapp": "./_main.js",
@@ -39,6 +40,8 @@
   },
   "scripts": {
     "serve": "npx lif-serve",
+    "dev": "vite",
+    "build": "vite build",
     "lint": "eslint",
     "test": "mocha --reporter spec test/*.js",
     "test-ci": "mocha --reporter mocha-multi-reporters --reporter-options configFile=test/mocharc.json test/*.js"
