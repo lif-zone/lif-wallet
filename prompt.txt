@@ -3330,3 +3330,14 @@ lif-kernel/lifnet now connects to the public uplink by itself when the
 page has no kernel. package-lock.json: lif-kernel at the commit with
 that fix (npm update lif-kernel).
 ---
+USER:
+Plugin patterns: yes. make it more generic as you suggest. if also with
+{ "type": "css"} is valid (i.e. quotes around "type") - then also add
+that as optional quotes around type
+CLAUDE:
+vite.config.mjs: the patterns of the plugin are looser: quotes ' " or `
+(a backtick string with no ${}), free spaces and line breaks, optional
+; and optional quotes around type ({"type": "css"} is valid). The file
+name must still be written out, and start with ./ for
+import.meta.resolve().
+---
