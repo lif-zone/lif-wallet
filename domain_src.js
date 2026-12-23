@@ -2,6 +2,7 @@
 // what the user types to the hints, the checks, the messages and the value
 // that is stored. No UI here.
 import {T_npm_parse, T_npm_to_lfile, T_lfile_parse} from 'lif-kernel/lpm';
+import {lif_fetch} from 'lif-kernel/lif_fetch';
 
 // The kinds of source that have a hint and checks. A source of another kind
 // that the parser accepts is stored as it is, with no check.
@@ -116,7 +117,7 @@ export function src_parse(text, host){
 // whether the kernel finds a file
 async function lfile_exists(lfile){
   try {
-    return (await fetch('/.lif/'+lfile)).ok;
+    return (await lif_fetch('/.lif/'+lfile)).ok;
   } catch(e){}
 }
 
@@ -148,7 +149,7 @@ export async function src_check(webapp, no_static){
   let name = l.reg=='npm' ? 'npm package '+id : 'repository '+id;
   let res, text, pkg, link;
   try {
-    res = await fetch('/.lif/'+l.lmod+'/package.json');
+    res = await lif_fetch('/.lif/'+l.lmod+'/package.json');
     text = await res.text();
   } catch(e){
     return {warn: 'Cannot check '+name+': '+e.message};

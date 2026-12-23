@@ -5,5 +5,14 @@ import './node_env.js';
 // dynamic import() is used.
 // see also lif-kernel/kernel.js
 //import './mine_worker.js';
+// mine_worker.js is loaded late, so a message that comes before it listens
+// is lost. The kernel keeps such messages for a worker it loads (kernel.js
+// file_tr_mjs_worker()). With no kernel (vite) they are kept here.
+let queue = [];
+let cb = e=>queue.push(e);
+if (!globalThis.$lif?.boot)
+  globalThis.addEventListener('message', cb);
 await import('./mine_worker.js');
+globalThis.removeEventListener('message', cb);
+queue.forEach(e=>globalThis.dispatchEvent(e));
 

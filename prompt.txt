@@ -3341,3 +3341,15 @@ vite.config.mjs: the patterns of the plugin are looser: quotes ' " or `
 name must still be written out, and start with ./ for
 import.meta.resolve().
 ---
+USER:
+lif-wallet being able to import the required lif_fetch() lif_resolve()
+APIs, so it works in vite without a lif kernel service worker loaded.
+
+CLAUDE:
+domain_src.js: the two fetch('/.lif/...') of the website source check
+call lif_fetch() of lif-kernel/lif_fetch.
+main.tsx: the icon address is from lif_resolve().
+mine_worker_init.js: with no kernel, messages that come before
+mine_worker.js listens are kept and given to it (under vite the connect
+message was lost, so the mining worker never answered).
+---
