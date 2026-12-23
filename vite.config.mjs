@@ -1,7 +1,5 @@
 // vite.config.mjs - the wallet under vite (npm run dev), without the lif
-// kernel. The lif network is reached through a lif site.
-const proxy = {'/.lif.net': {target: 'https://pub.site', ws: true,
-  changeOrigin: true}};
+// kernel
 // What vite does not know is rewritten to what it does:
 // - import.meta.resolve('./file'): vite build does not follow it. Becomes
 //   the new URL() form, which it does follow (and bundles a worker)
@@ -29,6 +27,4 @@ export default {
   // keepNames: lif-kernel code breaks when its class names are shortened
   build: {target: 'esnext', rolldownOptions: {output: {keepNames: true}}},
   worker: {format: 'es'},
-  server: {proxy},
-  preview: {proxy},
 };

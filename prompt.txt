@@ -3322,3 +3322,11 @@ wallet has no source change for vite. Under vite this needs the
 lif-kernel of package-lock.json to be the one with the fix
 (npm update lif-kernel after lif-kernel is pushed).
 ---
+USER:
+committed, pushed. yes, remove the proxy lines
+CLAUDE:
+vite.config.mjs: the proxy of /.lif.net is removed (server, preview):
+lif-kernel/lifnet now connects to the public uplink by itself when the
+page has no kernel. package-lock.json: lif-kernel at the commit with
+that fix (npm update lif-kernel).
+---
