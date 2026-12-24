@@ -2711,7 +2711,7 @@ function Domain_name_field({netconf, value: name, onChange, onValid}){
           placeholder="your-domain"
           value={name}
           onChange={e=>onChange(e.target.value.trim().toLowerCase())}
-          className="flex1 small mono"
+          className="flex1 mono"
         />
         <span>{domain_ending()}</span>
       </div>

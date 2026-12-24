@@ -3374,3 +3374,13 @@ wallet.jsx: /login opens the new Login screen: it shows the site that
 asks, finds the wallet and address that hold dns/NAME, shows the text
 and signs it, or returns "rejected".
 ---
+USER:
+the font in lif-wallet Get Domain screen in the edit box of the domain is
+too small. Needs to be at least the size of the font of the https:// before
+and pub.site after
+
+CLAUDE:
+wallet.jsx Domain_name_field: removed the "small" class (13px) from the
+domain name input, so it inherits the same font size as the "https://" and
+the ending beside it. The field is shared by Get Domain and Register Domain.
+---
