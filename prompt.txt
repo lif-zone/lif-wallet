@@ -3384,3 +3384,12 @@ wallet.jsx Domain_name_field: removed the "small" class (13px) from the
 domain name input, so it inherits the same font size as the "https://" and
 the ending beside it. The field is shared by Get Domain and Register Domain.
 ---
+USER:
+In wallet.pub.site in Get Domain, it asks for a webapp. So in the arguments
+we should give it this: {"message": "parked domain"} for this field.
+
+CLAUDE:
+domain_src.js src_parse_json(): a JSON value with a message and no webapp
+is accepted with no question, and the field shows "https://HOST shows:
+MESSAGE". The warning text of other values names "message" too.
+---

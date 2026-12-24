@@ -70,8 +70,10 @@ function src_parse_json(text, host){
   let src = {json: true, val};
   if (val.redirect)
     return {...src, info: redirect_info(host, val.redirect)};
+  if (!val.webapp && val.message)
+    return {...src, info: 'https://'+host+' shows: '+val.message};
   if (!val.webapp)
-    return {...src, warn: 'Missing "webapp" or "redirect"'};
+    return {...src, warn: 'Missing "webapp", "redirect" or "message"'};
   if (typeof val.webapp!='string')
     return src;
   let {error, check} = webapp_parse(val.webapp);
