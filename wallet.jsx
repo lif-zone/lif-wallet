@@ -24,6 +24,8 @@ import {settings_get, settings_save, settings_cs_fetch,
   sign_message, verify_message,
 } from './wallet_db.js';
 import {src_parse, src_check, src_val, src_warn} from './domain_src.js';
+import {domain_name_valid} from './domain_name.js';
+import {login_message, login_parse, wallet_response_url} from './login.js';
 import {mine_stats_calc, mine_stats_calc_default} from './mine.js';
 import {mine_solo, mine_instant, mine_instant_pool, mine_slave_set,
   } from './mine_pool.js';
@@ -336,6 +338,9 @@ function path_init(){
   // /get_domain?domain=NAME&webapp=SRC and /mine
   let page = location.pathname.split('/').pop();
   let get_domain = page=='get_domain';
+  // /login?method=&params=&return=: a request of a site (login.js)
+  if (page=='login')
+    return [...path, {name: 'login', args: {search: location.search}}];
   let name = params.get('screen'), wallet_id = params.get('wallet');
   if (get_domain || page=='mine'){
     wallet_id = select_lif_wallet();
@@ -363,7 +368,9 @@ function path_url(path){
     Object.keys(p.args).every(k=>k=='wallet_id'));
   let q = new URLSearchParams();
   // the app is at the path before /get_domain or /mine
-  let url = location.pathname.replace(/\/(get_domain|mine)$/, '/');
+  let url = location.pathname.replace(/\/(get_domain|mine|login)$/, '/');
+  if (path.at(-1).name=='login')
+    return url.replace(/[^\/]*$/, 'login')+path.at(-1).args.search;
   if (args.domain!=null){
     url = url.replace(/[^\/]*$/, 'get_domain');
     if (args.domain)
@@ -2673,9 +2680,6 @@ function useKvStatus(netconf, key){
   return res.checking ? {status: 'checking'} : res;
 }
 
-// a domain name: [a-z0-9-], no '-' at the beginning or the end, no '--'
-const domain_name_valid = name=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name);
-
 // the ending of a domain: the one of the site the user is on, '.pub.site'
 // on localhost or an IP address
 function domain_ending(){
@@ -2879,6 +2883,97 @@ function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
         <Wallet_backup wallet={wallet} />
       }
     </Tx_form>
+  );
+}
+
+// Login: a site asks the wallet to approve a request (login.js), and the
+// wallet returns to the site with the answer.
+// search: the query of the /login url: method, params (JSON), return (the
+// url to return to: its origin is the site that asks)
+function login_req(search){
+  let q = new URLSearchParams(search), req = {method: q.get('method')};
+  try {
+    req.params = JSON.parse(q.get('params'));
+    let url = new URL(req.return = q.get('return'));
+    if (!['https:', 'http:'].includes(url.protocol))
+      return {error: 'Invalid request'};
+    req.origin = url.origin;
+  } catch(e){
+    return {error: 'Invalid request'};
+  }
+  if (req.method!='login' || !req.params)
+    return {error: 'Unknown request: '+req.method};
+  return req;
+}
+
+// the wallet that holds a key, and its address that holds it
+async function kv_owner(key){
+  for (let wallet of OV(wallets_get())){
+    if (wallet.ls.network!='lif' || wallet_is_watch(wallet))
+      continue;
+    await wallet_fetch(wallet);
+    let k = wallet.c.ownedKeys.find(k=>k.key==key && k._kstatus!='spent');
+    if (!k)
+      continue;
+    let {scriptPubKey: spk} = wallet.c.transactions
+      .find(t=>t.tx_hash==k.tx)._vtx.vout[k.vout];
+    let address = spk.address || spk.addresses?.[0];
+    let addr = wallet.c.addrs.find(a=>a.address==address);
+    if (addr?.keyPair)
+      return {wallet, addr};
+  }
+}
+
+function Login_screen({search}){
+  const req = useMemo(()=>login_req(search), [search]);
+  // undefined: looking for the owner. null: no wallet holds the name
+  const [owner, set_owner] = useState();
+  const [error, set_error] = useState(req.error);
+  const {name, text, key, expires} = req.params||{};
+  useEffect(()=>{
+    (async()=>{
+      if (req.error)
+        return;
+      try {
+        set_owner(await kv_owner('dns/'+name)||null);
+      } catch(e){
+        set_error('Cannot check your wallets: '+(e.message||e));
+      }
+    })();
+  }, []);
+  const message = useMemo(()=>owner && login_message({origin: req.origin,
+    name, text, address: owner.addr.address, key,
+    issued: new Date().toISOString(), expires}), [owner]);
+  const valid = message && login_parse(message) && Date.parse(expires);
+  const answer = res=>location.assign(wallet_response_url(req.return,
+    {method: 'login', ...res}));
+  const approve = ()=>answer({result: {address: owner.addr.address, message,
+    signature: sign_message(message, owner.addr.keyPair,
+    owner.wallet.network)}});
+  const host = req.origin && new URL(req.origin).host;
+  if (error)
+    return <Screen title="Log in"><p className="err">{error}</p></Screen>;
+  return (
+    <Screen title="Log in">
+      <p><b>{host}</b> asks you to log in as the owner of <b>{name}</b>.</p>
+      {owner===undefined &&
+        <p className="muted">Looking for {name} in your wallets…</p>}
+      {owner===null &&
+        <p className="err">None of your wallets holds {name}.</p>}
+      {owner && !valid && <p className="err">Invalid request</p>}
+      {valid && <>
+        <p className="small">Wallet: {owner.wallet.ls.name}. Valid until{' '}
+          {new Date(expires).toLocaleString()}. You sign this text:</p>
+        <pre className="pre_box mt8">{message}</pre>
+      </>}
+      <div className="row mt16">
+        <button onClick={()=>answer({error: 'rejected'})}>
+          Back to {host}
+        </button>
+        {valid &&
+          <button onClick={approve} className="btn_main">Log in</button>}
+      </div>
+    </Screen>
   );
 }
 
@@ -3276,6 +3371,7 @@ const screens = {
   kv_edit: Kv_edit_screen,
   settings: Settings_screen,
   devtools: Devtools_screen,
+  login: Login_screen,
 };
 
 // the screens that have no wallet, and those a url cannot open: they show

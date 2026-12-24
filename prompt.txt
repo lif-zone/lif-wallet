@@ -3353,3 +3353,24 @@ mine_worker_init.js: with no kernel, messages that come before
 mine_worker.js listens are kept and given to it (under vite the connect
 message was lost, so the mining worker never answered).
 ---
+USER:
+videochat private rooms: the owner of a LIF name (dns/NAME) logs in with
+the wallet, "the ethereum way" (a signed text, after EIP-4361), as a
+general request channel ({method, params}) that can later carry
+payments. The login is wallet logic: a wallet export for now. The name
+check moves to a separate importable file.
+
+CLAUDE:
+login.js (new): the client library for a site. wallet_request() goes to
+the wallet's /login page, wallet_response() reads the answer when the
+wallet returns to the site (a redirect: a LIF page is cross-origin
+isolated, so a popup cannot answer). login_message(), login_parse(),
+login_verify(): the login text and its check.
+sign_message.js (new): sign_message() and verify_message() moved from
+settings.js, without Buffer, so a site can import them. settings.js
+exports them from there.
+domain_name.js (new): domain_name_valid() moved from wallet.jsx.
+wallet.jsx: /login opens the new Login screen: it shows the site that
+asks, finds the wallet and address that hold dns/NAME, shows the text
+and signs it, or returns "rejected".
+---
