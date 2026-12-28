@@ -6,7 +6,7 @@ import {createPortal} from 'react-dom';
 import * as bitcoin from 'bitcoinjs-lib';
 import * as bip39 from 'bip39';
 import etask from 'lif-kernel/etask';
-import {OE, OV, OA, ewait, esleep, CE, CEL, json, assert, str}
+import {OE, OV, OA, ewait, esleep, CE, CEL, json, assert, str, lif_url_parse}
   from 'lif-kernel/util';
 import {ipc_postmessage} from 'lif-kernel/rpc';
 const {split_ws} = str;
@@ -1876,8 +1876,7 @@ function Kv_info_screen({wallet, kv_d, nav}){
   // the domain of the site the user is on, then the other LIF domains
   const cur_domain = domain_ending().slice(1);
   const domains = [cur_domain, ...LIF_DOMAINS.filter(d=>d!=cur_domain)];
-  const whois_url = 'https://whois'+domain_ending()+'/?q='+dns_name
-    +domain_ending();
+  const whois_url = whois_link(dns_name);
   return (
     <Screen wide title={<>Domain Name <span className="mono"
       style={{color: statusColor}}>{kv_d.key}</span></>}>
@@ -2683,11 +2682,14 @@ function useKvStatus(netconf, key){
 // the ending of a domain: the one of the site the user is on, '.pub.site'
 // on localhost or an IP address
 function domain_ending(){
-  let h = location.hostname.split('.');
-  let last = h.at(-1);
-  if (last=='localhost' || last==+last || h.length==1)
-    return '.pub.site';
-  return '.'+h.slice(-2).join('.');
+  let {root, is_lif} = lif_url_parse();
+  return '.'+(is_lif && root!='localhost' ? root : 'pub.site');
+}
+
+function whois_link(name){
+  let u = lif_url_parse('whois');
+  u.searchParams.set('q', name+domain_ending());
+  return u.href;
 }
 
 // The domain name field of Register Domain and Get Domain: the name between
@@ -2719,7 +2721,7 @@ function Domain_name_field({netconf, value: name, onChange, onValid}){
       {status=='checking' && msg('var(--muted)', 'Checking availability...')}
       {status=='available' && msg('var(--ok)', 'Domain is available')}
       {status=='taken' && msg('var(--err)', <>Domain is taken - <a
-        href={'https://whois'+domain_ending()+'/?q='+name+domain_ending()}
+        href={whois_link(name)}
         target="_blank" rel="noopener">who holds it?</a></>)}
       {status=='error' && msg('var(--err)', 'Cannot check the domain: '+error)}
     </div>
@@ -2841,24 +2843,13 @@ function Kv_edit_screen({wallet, kv_d, nav}){
   );
 }
 
-function sub_dns(hostname){
-  let v;
-  let h = hostname.split('.').reverse();
-  let sub_idx;
-  if (h.length==1)
-    sub_idx = 0; // LIF-DOMAIN
-  else if (h[0]=='localhost')
-    sub_idx = 1; // LIF-DOMAIN.localhost
-  else
-    sub_idx = 2; // LIF-DOMAIN.lif.zone
-  return h.slice(sub_idx).reverse().join('.');
-}
-
 // the domain registration screen: key dns/NAME, value {webapp: SRC}.
 // domain, webapp: of a /get_domain link
 function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
   const modal = useModal();
-  const form = useForm({name: sub_dns(domain).toLowerCase(), webapp: _webapp});
+  const initial = domain.includes('.') ? lif_url_parse(domain)?.name||'' :
+    domain.toLowerCase();
+  const form = useForm({name: initial, webapp: _webapp});
   const {name, webapp} = form.v;
   const host = (name||'my-domain')+domain_ending();
   const src = src_parse(webapp, host);

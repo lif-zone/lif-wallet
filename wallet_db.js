@@ -1,10 +1,8 @@
 // wallet_db.js - bright wallet database and network
-import {T, OE, OV, OA, CE, CEL, ewait, assert,
-  _try, version as util_version, date_time, str, lif_url_tr,
+import {T, OE, OV, OA, CE, CEL, ewait,
+  _try, version as util_version, date_time, str,
 } from 'lif-kernel/util';
 import {lifnet} from 'lif-kernel/lifnet';
-let lif = globalThis.$lif ||= {};
-lif.assert = assert;
 import etask from 'lif-kernel/etask';
 import {buf_from_hex, buf_to_hex, HD_SCAN_GAP, g_settings,
   netconf_def, LIF_SERVER_DEF, settings_load, settings_save, settings_get,
