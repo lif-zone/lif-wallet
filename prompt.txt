@@ -3393,3 +3393,12 @@ domain_src.js src_parse_json(): a JSON value with a message and no webapp
 is accepted with no question, and the field shows "https://HOST shows:
 MESSAGE". The warning text of other values names "message" too.
 ---
+USER:
+please add "files" section.
+
+CLAUDE:
+package.json: a "files" list with the 24 files the wallet needs at run time.
+prompt.txt, CLAUDE.md, .github, test, the eslint and vite configs, index.html
+(vite only) and wallet_chain.txt are no longer packed. npm pack --dry-run:
+26 files, 434 kB (was 36 files, 649 kB).
+---
