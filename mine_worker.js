@@ -1,6 +1,6 @@
 // LICENSE_CODE JPL: mine_worker.js
 import {ipc_postmessage} from 'lif-kernel/rpc';
-import {mine} from './mine';
+import {mine} from './mine.js';
 let version = '2026.9.28';
 let ipc;
 function init(){
