@@ -2858,16 +2858,15 @@ function Get_domain_screen({wallet, nav, domain='', webapp: _webapp=''}){
     ()=>src_check(src.check, src.json));
   const val = JSON.stringify(src_val(src, check)||{webapp});
   // a source with a problem is registered only after a question
-  const confirm = async()=>{
-    let warn = src_warn(webapp, src, check);
-    return !warn || await modal.confirm(warn+' Register anyway?', 'Register');
-  };
+  const warn = src_warn(webapp, src, check);
+  const confirm = ()=>!warn || modal.confirm(warn+' Register anyway?', 'Register');
   return (
     <Tx_form wallet={wallet} nav={nav} form={form} title="Get Domain Name"
       valid={wallet_backed_up(wallet)} confirm={confirm}
       build={fee=>kv_tx_add({wallet, key: 'dns/'+name, val, fee})}
       fee_dep={val}
-      sent="Domain registration sent!" text="Register" busy="Registering…">
+      sent="Domain registration sent!" text={warn ? 'Register anyway' : 'Register'}
+      busy="Registering…">
       <Domain_name_field {...form.field('name')} netconf={wallet.netconf} />
       <Webapp_src_field {...form.field('webapp')} src={src} check={check} />
       {wallet.ls.mnemonic &&

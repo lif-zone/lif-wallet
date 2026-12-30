@@ -1,7 +1,7 @@
 // domain_src.js - the website source of a domain (Get Domain Name): from
 // what the user types to the hints, the checks, the messages and the value
 // that is stored. No UI here.
-import {T_npm_parse, T_npm_to_lfile, T_lfile_parse} from 'lif-kernel/lpm';
+import {T_npm_parse} from 'lif-kernel/lpm';
 import {lif_fetch} from 'lif-kernel/lif_fetch';
 
 // The kinds of source that have a hint and checks. A source of another kind
@@ -43,7 +43,7 @@ function webapp_parse(webapp){
   try {
     T_npm_parse(webapp);
   } catch(e){
-    return {error: e.message};
+    return {error: e?.message || ''+e};
   }
   return {check: kind && !kind.redirect ? webapp : undefined};
 }
@@ -116,17 +116,22 @@ export function src_parse(text, host){
   return {val: {webapp: text}, check};
 }
 
-// whether the kernel finds a file
-async function lfile_exists(lfile){
-  try {
-    return (await lif_fetch('/.lif/'+lfile)).ok;
-  } catch(e){}
+// Only a 404 means the file is missing.
+async function lfile_get(lfile){
+  let res = await lif_fetch('/.lif/'+lfile);
+  if (res.status==404)
+    return;
+  if (!res.ok){
+    let text = (await res.text()).slice(0, 100);
+    throw Error('HTTP '+res.status+' for '+lfile+': '+text);
+  }
+  return res;
 }
 
 // whether a repository exists
 async function repo_exists(lmod){
   let found = await Promise.all(repo_files.map(file=>
-    lfile_exists(lmod+'/'+file)));
+    lfile_get(lmod+'/'+file)));
   return found.some(Boolean);
 }
 
@@ -146,25 +151,28 @@ function static_val(webapp, lmod){
 // Returns {ok: text}, and for a static website also {val: the value to
 // store}; or {warn: text, link: its package.json}.
 export async function src_check(webapp, no_static){
-  let l = T_lfile_parse(T_npm_to_lfile(webapp));
+  try {
+    return await src_lookup(webapp, no_static);
+  } catch(e){
+    return {warn: 'Cannot check '+webapp+': '+(e?.message || ''+e)};
+  }
+}
+
+async function src_lookup(webapp, no_static){
+  let l = T_npm_parse(webapp);
   let id = l.lmod.slice(4);
   let name = l.reg=='npm' ? 'npm package '+id : 'repository '+id;
-  let res, text, pkg, link;
-  try {
-    res = await lif_fetch('/.lif/'+l.lmod+'/package.json');
-    text = await res.text();
-  } catch(e){
-    return {warn: 'Cannot check '+name+': '+e.message};
-  }
-  if (res.status!=200 && res.status!=404)
-    return {warn: 'Cannot check '+name+': '+text.slice(0, 100)};
-  if (res.status==200){
+  let pkg, link;
+  let res = await lfile_get(l.lmod+'/package.json');
+  if (res){
+    let text = await res.text();
     // the page of its package.json
     let ver = l.reg=='npm' && !id.slice(1).includes('@') &&
       text.match(/"version":\s*"([^"]+)"/)?.[1];
     link = l.reg=='npm' ? 'https://app.unpkg.com/'+id+(ver ? '@'+ver : '')
-      +'/files/package.json' : 'https://'+id
-      +(id.startsWith('gitlab.com/') ? '/-' : '')+'/blob/HEAD/package.json';
+      +'/files/package.json' : 'https://'+l.host+'/'+l.name
+      +(l.host=='gitlab.com' ? '/-' : '')+'/blob/'+(l.ver.slice(1)||'HEAD')
+      +l.submod.slice(0, -1)+'/package.json';
     try {
       pkg = JSON.parse(text);
     } catch(e){
@@ -174,16 +182,18 @@ export async function src_check(webapp, no_static){
     return {warn: name+' not found'};
   let entry = l.path.slice(1) || pkg?.lif?.webapp || pkg?.webapp;
   if (entry){
+    if (typeof entry!='string')
+      return {warn: 'Invalid webapp in package.json of '+name, link};
     entry = entry.replace(/^(\.\/)+/, '');
     if (!app_exts.includes(entry.split('.').pop())){
       return {warn: name+': '+entry+' is not one of '+app_exts.join(', '),
         link};
     }
-    if (!await lfile_exists(l.lmod+'/'+entry))
+    if (!await lfile_get(l.lmod+'/'+entry))
       return {warn: name+': '+entry+' not found', link};
     return {ok: name+(pkg?.version ? ' '+pkg.version : '')+': '+entry};
   }
-  if (await lfile_exists(l.lmod+'/index.html')){
+  if (await lfile_get(l.lmod+'/index.html')){
     if (no_static)
       return {warn: 'No webapp in package.json of '+name, link};
     return {ok: 'Static website: index.html of '+name,
