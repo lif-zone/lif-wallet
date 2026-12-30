@@ -21,16 +21,20 @@ describe('domain source', ()=>{
   afterEach(()=>mock.reset());
   it('looks up the same branch with @ and #', async()=>{
     let urls = [];
+    let entry = 'pkg/www/lif/main.jsx';
+    let repo = 'https://github.com/lif-zone/lif';
     mock.method(globalThis, 'fetch', async url=>{
       urls.push(url);
       return url.endsWith('/package.json') ?
-        Response.json({lif: {webapp: './main.jsx'}}) : new Response('');
+        Response.json({version: '0.1.0', lif: {webapp: './'+entry}}) : new Response('');
     });
     let t = async text=>{
       let src = src_parse(text);
       let check = await src_check(src.check);
-      assert.ok(check.ok);
-      assert.deepEqual(urls.splice(0), [root+'package.json', root+'main.jsx']);
+      assert.equal(check.ok, 'repository');
+      assert.deepEqual(check.repo, {text: repo+'@br_lif', url: repo+'/tree/br_lif'});
+      assert.deepEqual(check.file, {text: entry, url: repo+'/blob/br_lif/'+entry});
+      assert.deepEqual(urls.splice(0), [root+'package.json', root+entry]);
       assert.deepEqual(src_val(src, check), {webapp: text});
       assert.equal(src_warn(text, src, check), undefined);
     };

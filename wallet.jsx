@@ -2759,7 +2759,11 @@ function Webapp_src_field({value, onChange, onValid, src, check}){
           onChange(src.suggest.value);
         }}>{src.suggest.text}</a>)}
       {msg('muted', check.checking && 'Checking…')}
-      {msg('ok', check.ok)}
+      {msg('ok', check.repo ? <>{check.ok}{' '}
+        <a href={check.repo.url} target="_blank" rel="noopener">{check.repo.text}</a>
+        {' file '}
+        <a href={check.file.url} target="_blank" rel="noopener">{check.file.text}</a>
+      </> : check.ok)}
       {msg('err', check.warn && <>{check.warn}{check.link && <> (<a
         href={check.link} target="_blank" rel="noopener">package.json</a>)
         </>}</>)}

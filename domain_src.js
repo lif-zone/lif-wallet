@@ -144,12 +144,23 @@ function static_val(webapp, lmod){
   }}}}};
 }
 
+function git_links(l, file){
+  let url = 'https://'+l.host+'/'+l.name;
+  let base = url+(l.host=='gitlab.com' ? '/-' : '');
+  let dir = l.submod.slice(0, -1);
+  let path = (l.ver.slice(1)||'HEAD')+dir;
+  return {
+    repo: {text: url+l.ver+dir, url: l.ver||dir ? base+'/tree/'+path : url},
+    file: {text: file, url: base+'/blob/'+path+'/'+file},
+  };
+}
+
 // Looks up a source, with the lookup of the kernel itself. What it is:
 // - a file given in it, or the webapp of its package.json: an app
 // - else its index.html: a static website (not when no_static)
 // - else: no website. The main of a package is a module, not a website.
-// Returns {ok: text}, and for a static website also {val: the value to
-// store}; or {warn: text, link: its package.json}.
+// Returns {ok: text} with repo and file links for Git, or val for a static
+// website. On failure: {warn: text, link: its package.json}.
 export async function src_check(webapp, no_static){
   try {
     return await src_lookup(webapp, no_static);
@@ -170,9 +181,7 @@ async function src_lookup(webapp, no_static){
     let ver = l.reg=='npm' && !id.slice(1).includes('@') &&
       text.match(/"version":\s*"([^"]+)"/)?.[1];
     link = l.reg=='npm' ? 'https://app.unpkg.com/'+id+(ver ? '@'+ver : '')
-      +'/files/package.json' : 'https://'+l.host+'/'+l.name
-      +(l.host=='gitlab.com' ? '/-' : '')+'/blob/'+(l.ver.slice(1)||'HEAD')
-      +l.submod.slice(0, -1)+'/package.json';
+      +'/files/package.json' : git_links(l, 'package.json').file.url;
     try {
       pkg = JSON.parse(text);
     } catch(e){
@@ -191,6 +200,8 @@ async function src_lookup(webapp, no_static){
     }
     if (!await lfile_get(l.lmod+'/'+entry))
       return {warn: name+': '+entry+' not found', link};
+    if (l.reg=='git')
+      return {ok: 'repository', ...git_links(l, entry)};
     return {ok: name+(pkg?.version ? ' '+pkg.version : '')+': '+entry};
   }
   if (await lfile_get(l.lmod+'/index.html')){
